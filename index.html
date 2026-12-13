@@ -239,20 +239,20 @@
   .tabbar{
     position:fixed; bottom:0; left:0; right:0; z-index:100;
     display:flex; background:var(--surface); border-top:1px solid var(--line);
-    padding:8px 10px calc(8px + env(safe-area-inset-bottom,0));
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom,0));
     overflow-x:auto; overflow-y:hidden; gap:8px;
     scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch;
     scrollbar-width:none;
   }
   .tabbar::-webkit-scrollbar{display:none;}
   .tab-btn{
-    flex:0 0 auto; min-width:96px; appearance:none; -webkit-appearance:none;
+    flex:0 0 auto; min-width:84px; appearance:none; -webkit-appearance:none;
     background:var(--surface-2); border:1px solid var(--line); border-radius:16px;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-    padding:10px 14px; font-family:'Inter',sans-serif; font-size:13px; font-weight:600; color:var(--text-dim);
+    padding:8px 12px; font-family:'Inter',sans-serif; font-size:12px; font-weight:600; color:var(--text-dim);
     cursor:pointer; scroll-snap-align:center; white-space:nowrap;
   }
-  .tab-icon{font-size:26px; line-height:1;}
+  .tab-icon{font-size:22px; line-height:1;}
   .tab-btn.active{color:#fff; background:var(--violet); border-color:var(--violet);}
 
   /* DIAGNOSTIC PERSONNALISÉ */
