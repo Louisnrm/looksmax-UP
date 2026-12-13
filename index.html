@@ -168,6 +168,7 @@
   .author-name{color:#fff; font-weight:700;}
   .author-name.admin{color:#9d7bff;}
   .true-chad-crown{font-size:1.35em;margin-left:6px;vertical-align:-3px;filter:drop-shadow(0 0 6px rgba(255,213,74,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.6));}
+  .mog-nickname{font-size:13px;font-style:italic;color:#b79cff;margin-top:1px}
   .reign-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f5b301);color:#4a3200;font-size:12px;font-weight:800;vertical-align:middle;box-shadow:0 0 10px rgba(245,179,1,.55);white-space:nowrap}
   .reign-badge.small{font-size:11px;padding:1px 7px}
   .true-chad-badge{display:inline-block;background:linear-gradient(90deg,#ffe082,#ffd54a,#ffb300);color:#111;font-weight:900;font-size:15px;letter-spacing:.5px;border:2px solid #fff3c4;border-radius:999px;padding:5px 16px;margin-top:6px;box-shadow:0 0 18px rgba(255,213,74,.75),0 4px 14px rgba(0,0,0,.45);}
@@ -1224,11 +1225,19 @@
         ? 'Connecte-toi pour voter : 1 vote monter + 1 vote baisser toutes les 3 heures.'
         : 'Tes votes (recharge toutes les 3h) : monter ' + (upUsed ? 'utilisé ✅' : 'disponible ▲') + ' · baisser ' + (downUsed ? 'utilisé ✅' : 'disponible ▼');
 
-      const { data, error } = await sb.from('mog_candidates')
-        .select('id, user_id, pseudo, profile_photo_url, photo1_url, photo2_url, score, approved_at')
+      let { data, error } = await sb.from('mog_candidates')
+        .select('id, user_id, pseudo, nickname, profile_photo_url, photo1_url, photo2_url, score, approved_at')
         .eq('status', 'approved')
         .order('score', { ascending: false })
         .order('approved_at', { ascending: true });
+      if(error && /nickname/.test(error.message || '')){
+        const retry = await sb.from('mog_candidates')
+          .select('id, user_id, pseudo, profile_photo_url, photo1_url, photo2_url, score, approved_at')
+          .eq('status', 'approved')
+          .order('score', { ascending: false })
+          .order('approved_at', { ascending: true });
+        data = retry.data; error = retry.error;
+      }
       if(error) throw error;
       if(!data || !data.length){
         list.innerHTML = '<p class="block-sub">Personne dans l’arène pour le moment. Sois le premier à candidater 👑</p>';
@@ -1256,7 +1265,7 @@
         row.innerHTML =
           '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
           '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Photo de profil">' +
-           '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0)) + '</div>' +
+           '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0)) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
           (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + (Number(c.score) || 0) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
           '<div class="mog-votes">' +
           '<button type="button" class="mog-vote up' + (myUp ? ' used-up' : '') + '" data-mog-up="' + c.id + '"' + ((upUsed || isMe) ? ' disabled' : '') + '>▲ Monter</button>' +
@@ -1340,25 +1349,35 @@
   async function loadMogScores(){
     const box = document.getElementById('adminMogScores');
     if(!box || !isAdmin()){ if(box) box.innerHTML = ''; return; }
-    const { data, error } = await sb.from('mog_candidates')
-      .select('id, pseudo, profile_photo_url, score')
+    let { data, error } = await sb.from('mog_candidates')
+      .select('id, pseudo, nickname, profile_photo_url, score')
       .eq('status', 'approved')
       .order('score', { ascending: false });
+    if(error && /nickname/.test(error.message || '')){
+      const retry = await sb.from('mog_candidates')
+        .select('id, pseudo, profile_photo_url, score')
+        .eq('status', 'approved')
+        .order('score', { ascending: false });
+      data = retry.data; error = retry.error;
+    }
     if(error){ box.innerHTML = ''; return; }
     if(!data || !data.length){
       box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Votes Mog Arena (admin)</h3><p class="block-sub">Aucun profil dans le classement pour le moment.</p>';
       return;
     }
     box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Votes Mog Arena (admin)</h3>' +
-      '<p class="block-sub">Augmente ou baisse les votes/score d’un profil directement.</p>' +
+      '<p class="block-sub">Augmente ou baisse les votes/score d’un profil, et donne-lui un surnom (affiché en petit sous son pseudo dans Mog Arena).</p>' +
       data.map((c, i) =>
-        '<div class="mog-pending-row"><img src="' + escapeHtml(c.profile_photo_url || '') + '" alt="">' +
+        '<div class="mog-pending-row" style="flex-wrap:wrap;"><img src="' + escapeHtml(c.profile_photo_url || '') + '" alt="">' +
         '<div style="flex:1;min-width:0;"><b>#' + (i+1) + ' ' + escapeHtml(c.pseudo || '') + '</b>' +
         '<small style="display:block;color:var(--text-dim);">Score : ' + (Number(c.score) || 0) + '</small></div>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="10">+10</button>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="1">+1</button>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-1">−1</button>' +
-        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-10">−10</button></div>'
+        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-10">−10</button>' +
+        '<div style="flex:1 1 100%;display:flex;gap:8px;margin-top:6px;">' +
+        '<input type="text" maxlength="60" placeholder="Surnom (ex. Le Moggeur Mélancolique)" value="' + escapeHtml(c.nickname || '') + '" data-nickname-input="' + c.id + '" style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid rgba(157,123,255,.4);background:rgba(255,255,255,.05);color:#fff;">' +
+        '<button type="button" class="admin-score-btn" data-nickname-save="' + c.id + '">💾 Surnom</button></div></div>'
       ).join('');
     box.querySelectorAll('[data-score-id]').forEach(b => b.addEventListener('click', async ()=>{
       const id = Number(b.dataset.scoreId);
@@ -1369,6 +1388,17 @@
       const { error } = await sb.from('mog_candidates')
         .update({ score: (Number(cand.score) || 0) + delta }).eq('id', id);
       if(error) alert('Erreur : ' + error.message);
+      loadMogScores();
+    }));
+    box.querySelectorAll('[data-nickname-save]').forEach(b => b.addEventListener('click', async ()=>{
+      const id = Number(b.dataset.nicknameSave);
+      const input = box.querySelector('[data-nickname-input="' + id + '"]');
+      const nickname = input ? input.value.trim() : '';
+      b.disabled = true;
+      const { error } = await sb.from('mog_candidates')
+        .update({ nickname: nickname || null }).eq('id', id);
+      if(error) alert('Erreur : ' + error.message + '\nAs-tu lancé le SQL surnom dans Supabase ?');
+      else alert('Surnom enregistré ✅');
       loadMogScores();
     }));
   }
