@@ -746,9 +746,10 @@
       ...payload,
       author_email: String(currentUser.email || '').trim().toLowerCase()
     });
-    if(result.error && /author_email/i.test(result.error.message || '')){
-      // Ancienne table posts sans colonne author_email : on réessaie sans.
-      result = await sb.from('posts').insert(payload);
+    if(result.error && /(author_email|is_founder)/i.test(result.error.message || '')){
+      // Table posts sans colonne author_email et/ou is_founder : on réessaie sans.
+      const { is_founder, ...rest } = payload;
+      result = await sb.from('posts').insert(rest);
     }
     return result;
   }
@@ -1055,20 +1056,35 @@
       return;
     }
     try{
-      const { data: topPosts, error } = await sb
+      let { data: topPosts, error } = await sb
         .from('posts')
         .select('id, user_id, name, topic, message, parent_id, is_founder, created_at')
         .is('parent_id', null)
         .order('created_at', { ascending: false });
+      if(error && /is_founder/i.test(error.message || '')){
+        // Colonne is_founder pas encore créée dans Supabase : on charge sans.
+        ({ data: topPosts, error } = await sb
+          .from('posts')
+          .select('id, user_id, name, topic, message, parent_id, created_at')
+          .is('parent_id', null)
+          .order('created_at', { ascending: false }));
+      }
       if(error){ forumList.innerHTML = '<p style="color:var(--text-dim); text-align:center;">Impossible de charger les messages pour le moment.</p>'; return; }
 
       forumList.innerHTML = '';
       for(const post of topPosts){
-        const { data: replies } = await sb
+        let { data: replies, error: repliesError } = await sb
           .from('posts')
           .select('id, user_id, name, topic, message, parent_id, is_founder, created_at')
           .eq('parent_id', post.id)
           .order('created_at', { ascending: true });
+        if(repliesError && /is_founder/i.test(repliesError.message || '')){
+          ({ data: replies } = await sb
+            .from('posts')
+            .select('id, user_id, name, topic, message, parent_id, created_at')
+            .eq('parent_id', post.id)
+            .order('created_at', { ascending: true }));
+        }
         forumList.appendChild(renderPostItem(post, replies || []));
       }
     } catch(err){
