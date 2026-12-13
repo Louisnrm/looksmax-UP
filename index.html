@@ -340,7 +340,7 @@
   @media(max-width:520px){.mog-photos img{width:56px;height:56px;}.mog-profile-img{width:92px;height:92px;}.mog-pos{min-width:36px;font-size:19px;}}
 
   .actus-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;}
-  .actus-card img{width:100%;max-height:420px;object-fit:cover;object-position:center;border-radius:12px;margin-bottom:12px;display:block;image-rendering:auto;}
+  .actus-card img{width:100%;aspect-ratio:16/10;max-height:460px;object-fit:cover;object-position:center;border-radius:12px;margin-bottom:12px;display:block;image-rendering:auto;}
   .actus-date{font-size:12px;color:var(--violet);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
   .actus-title{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;margin:4px 0 8px;}
   .actus-body{color:var(--text-dim);font-size:15px;line-height:1.55;white-space:pre-wrap;}
@@ -1264,6 +1264,14 @@
   }
 
 
+  function hqImage(url){
+    if(!url) return url;
+    return url
+      .replace('=s88-c-k', '=s800-c-k')
+      .replace('/500px-', '/1000px-')
+      .replace('imgsize-42962,', 'imgsize-200000,width-1200,');
+  }
+
   async function loadActus(){
     const list = document.getElementById('actusList');
     if(!list || !sb) return;
@@ -1275,12 +1283,12 @@
       return;
     }
     if(!data || !data.length){
-      list.innerHTML = '<p class="block-sub">Aucune actu pour le moment. Reviens bientôt 📰</p>';
+      list.innerHTML = '<p class="block-sub">Aucune news pour le moment. Reviens bientôt 📰</p>';
       return;
     }
     list.innerHTML = data.map(a =>
       '<article class="actus-card">' +
-      (a.image_url ? '<img src="' + escapeHtml(a.image_url) + '" alt="">' : '') +
+      (a.image_url ? '<img src="' + escapeHtml(hqImage(a.image_url)) + '" alt="">' : '') +
       '<div class="actus-date">' + escapeHtml(new Date(a.created_at).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })) + '</div>' +
       '<div class="actus-title">' + escapeHtml(a.title || '') + '</div>' +
       '<div class="actus-body">' + escapeHtml(a.body || '') + '</div>' +
