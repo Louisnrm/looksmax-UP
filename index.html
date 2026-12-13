@@ -1171,8 +1171,8 @@
         if(c) openMogProfile(c);
       }));
       list.querySelectorAll('.mog-name').forEach((el, idx) => { el.style.cursor = 'pointer'; el.addEventListener('click', ()=>openMogProfile(data[idx])); });
-      list.querySelectorAll('[data-mog-up]').forEach(b => b.addEventListener('click', ()=>castMogVote(b.dataset.mogUp, 'up')));
-      list.querySelectorAll('[data-mog-down]').forEach(b => b.addEventListener('click', ()=>castMogVote(b.dataset.mogDown, 'down')));
+      list.querySelectorAll('[data-mog-up]').forEach(b => b.addEventListener('click', ()=>castMogVote(Number(b.dataset.mogUp), 'up')));
+      list.querySelectorAll('[data-mog-down]').forEach(b => b.addEventListener('click', ()=>castMogVote(Number(b.dataset.mogDown), 'down')));
     } catch(err){
       list.innerHTML = '<div class="admin-error">Mog Arena indisponible : ' + escapeHtml(err.message || String(err)) + '<br>Il faut d’abord lancer le SQL Mog Arena dans Supabase.</div>';
     }
@@ -1182,7 +1182,7 @@
     const box = document.getElementById('adminMogPending');
     if(!box || !isAdmin()){ if(box) box.innerHTML = ''; return; }
     const { data, error } = await sb.from('mog_candidates')
-      .select('id, pseudo, email, profile_photo_url, photo1_url, photo2_url, created_at')
+      .select('id, pseudo, profile_photo_url, photo1_url, photo2_url, created_at')
       .eq('status', 'pending')
       .order('created_at', { ascending: true });
     if(error){ box.innerHTML = ''; return; }
@@ -1190,17 +1190,17 @@
     box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Candidatures Mog Arena à valider (' + data.length + ')</h3>' +
       data.map(c =>
         '<div class="mog-pending-row"><img src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Profil" style="border-radius:50%;"><img src="' + escapeHtml(c.photo1_url) + '" alt="Photo 1"><img src="' + escapeHtml(c.photo2_url) + '" alt="Photo 2">' +
-        '<div style="flex:1;min-width:0;"><b>' + escapeHtml(c.pseudo || '') + '</b><small style="display:block;color:var(--text-dim);">' + escapeHtml(c.email || '') + '</small></div>' +
+        '<div style="flex:1;min-width:0;"><b>' + escapeHtml(c.pseudo || '') + '</b><small style="display:block;color:var(--text-dim);">Candidature du ' + escapeHtml(new Date(c.created_at).toLocaleDateString('fr-FR')) + '</small></div>' +
         '<button type="button" class="mog-vote up" data-mog-approve="' + c.id + '">✅ Valider</button>' +
         '<button type="button" class="mog-vote down" data-mog-reject="' + c.id + '">❌ Refuser</button></div>'
       ).join('');
     box.querySelectorAll('[data-mog-approve]').forEach(b => b.addEventListener('click', async ()=>{
-      await sb.from('mog_candidates').update({ status: 'approved' }).eq('id', b.dataset.mogApprove);
+      await sb.from('mog_candidates').update({ status: 'approved' }).eq('id', Number(b.dataset.mogApprove));
       loadMogPending();
     }));
     box.querySelectorAll('[data-mog-reject]').forEach(b => b.addEventListener('click', async ()=>{
       if(!confirm('Refuser cette candidature ?')) return;
-      await sb.from('mog_candidates').update({ status: 'rejected' }).eq('id', b.dataset.mogReject);
+      await sb.from('mog_candidates').update({ status: 'rejected' }).eq('id', Number(b.dataset.mogReject));
       loadMogPending();
     }));
   }
