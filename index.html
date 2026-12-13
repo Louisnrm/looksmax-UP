@@ -167,6 +167,8 @@
   .rank-votes{display:flex; align-items:center; gap:8px;}
   .author-name{color:#fff; font-weight:700;}
   .author-name.admin{color:#9d7bff;}
+  .true-chad-crown{font-size:.95em;margin-left:4px;}
+  .true-chad-badge{display:inline-block;background:linear-gradient(90deg,#ffd54a,#ffb300);color:#111;font-weight:800;font-size:12px;border-radius:999px;padding:2px 10px;margin-top:4px;}
   .founder-badge{
     display:inline-flex;
     align-items:center;
@@ -287,6 +289,45 @@
   #inAppBanner .inapp-copy{background:#e53935;color:#fff;border:none;border-radius:999px;padding:11px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:15px;cursor:pointer;}
   #inAppBanner .inapp-close{background:transparent;color:var(--text-dim);border:1px solid var(--line);border-radius:999px;padding:11px 18px;font-size:14px;cursor:pointer;}
   body.inapp-open{padding-top:190px;}
+
+  /* Mog Arena */
+  .mog-hero{text-align:center;padding:8px 0 4px;}
+  .mog-hero .mog-crown{font-size:44px;}
+  .mog-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;}
+  .mog-rank{display:grid;gap:12px;margin-top:14px;}
+  .mog-row{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;}
+  .mog-row.top1{border-color:#ffd54a;box-shadow:0 0 24px rgba(255,213,74,.18);}
+  .mog-pos{font-family:'Sora',sans-serif;font-weight:800;font-size:22px;color:var(--violet);min-width:44px;text-align:center;}
+  .mog-row.top1 .mog-pos{color:#ffd54a;}
+  .mog-photos{display:flex;gap:8px;}
+  .mog-photos img{width:72px;height:72px;object-fit:cover;border-radius:12px;background:var(--surface-2);}
+  .mog-info{flex:1;min-width:0;}
+  .mog-name{font-family:'Sora',sans-serif;font-weight:700;font-size:17px;word-break:break-word;}
+  .mog-score{font-size:13px;color:var(--text-dim);margin-top:2px;}
+  .mog-votes{display:flex;flex-direction:column;gap:8px;}
+  .mog-vote{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:14px;}
+  .mog-vote.up{border-color:#2e7d32;color:#81c784;}
+  .mog-vote.down{border-color:#8e2f2f;color:#e57373;}
+  .mog-vote:disabled{opacity:.35;cursor:not-allowed;}
+  .mog-vote.used-up{background:#2e7d32;color:#fff;}
+  .mog-vote.used-down{background:#8e2f2f;color:#fff;}
+  .mog-status{border-radius:12px;padding:12px 14px;font-size:14px;margin-top:12px;background:rgba(124,92,255,.12);border:1px solid var(--violet-dim);}
+  .mog-preview{display:flex;gap:10px;margin-top:8px;}
+  .mog-preview img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:none;}
+  .mog-pending-row{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;}
+  .mog-pending-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;}
+  .mog-profile-img{width:120px;height:120px;object-fit:cover;border-radius:16px;border:2px solid var(--violet);cursor:pointer;background:var(--surface-2);}
+  .mog-row.top1 .mog-profile-img{border-color:#ffd54a;}
+  .mog-modal{position:fixed;inset:0;background:rgba(5,3,15,.92);z-index:200;display:none;overflow-y:auto;padding:24px 16px 40px;}
+  .mog-modal.open{display:block;}
+  .mog-modal-inner{max-width:560px;margin:0 auto;}
+  .mog-modal h3{font-family:'Sora',sans-serif;text-align:center;font-size:24px;margin:8px 0 4px;}
+  .mog-modal .mog-modal-sub{text-align:center;color:var(--text-dim);font-size:14px;margin-bottom:18px;}
+  .mog-modal figure{margin:0 0 18px;}
+  .mog-modal img{width:100%;border-radius:16px;display:block;}
+  .mog-modal figcaption{text-align:center;color:var(--text-dim);font-size:13px;margin-top:6px;}
+  .mog-modal-close{display:block;margin:0 auto 10px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;}
+  @media(max-width:520px){.mog-photos img{width:56px;height:56px;}.mog-profile-img{width:92px;height:92px;}.mog-pos{min-width:36px;font-size:19px;}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -568,10 +609,65 @@
     <p class="block-sub">Visible uniquement par les deux comptes admin.</p>
   </div>
   <button type="button" class="btn btn-primary" id="adminRefreshBtn">Actualiser</button>
+  <div id="adminMogPending"></div>
   <div id="adminContent" style="margin-top:16px;">
     <p class="block-sub">Chargement des statistiques…</p>
   </div>
 </section>
+</div>
+
+<div class="page" id="page-mog">
+<section class="block" id="mog">
+  <div class="mog-hero">
+    <div class="mog-crown">👑</div>
+    <div class="block-tag">Mog Arena</div>
+    <div class="block-title">Le classement des Chads</div>
+    <p class="block-sub">La communauté vote. Le classement évolue.<br>1 vote pour faire monter + 1 vote pour faire baisser, chaque jour.</p>
+  </div>
+
+  <div class="mog-card" id="mogApplyBox">
+    <h3 style="font-family:'Sora',sans-serif;">Candidater dans l'arène</h3>
+    <p class="block-sub" style="margin-top:4px;">Compte obligatoire (le même que pour les messages). Envoie 3 photos de toi, <b>toutes différentes</b> : ta <b>photo de profil générale sans filtre</b>, une photo <b>sans filtre</b>, et une troisième comme tu veux. Ton profil sera validé par un admin, puis tu commenceras tout en bas du classement.</p>
+    <div id="mogApplyForm">
+      <div class="field" style="margin-top:14px;">
+        <label for="mogPhotoProfile">Photo de profil générale — sans filtre, différente des deux autres (obligatoire)</label>
+        <input type="file" id="mogPhotoProfile" accept="image/*">
+      </div>
+      <div class="field">
+        <label for="mogPhoto1">Photo 1 — sans filtre (obligatoire)</label>
+        <input type="file" id="mogPhoto1" accept="image/*">
+      </div>
+      <div class="field">
+        <label for="mogPhoto2">Photo 2 — avec ou sans filtre</label>
+        <input type="file" id="mogPhoto2" accept="image/*">
+      </div>
+      <div class="mog-preview">
+        <img id="mogPreviewProfile" alt="Aperçu photo de profil">
+        <img id="mogPreview1" alt="Aperçu photo 1">
+        <img id="mogPreview2" alt="Aperçu photo 2">
+      </div>
+      <button type="button" class="submit" id="mogApplyBtn" style="margin-top:14px;">Envoyer ma candidature</button>
+    </div>
+    <div class="mog-status" id="mogMyStatus" style="display:none;"></div>
+    <div class="confirm" id="mogMsg"></div>
+  </div>
+
+  <h3 style="font-family:'Sora',sans-serif;margin-top:26px;">🏆 Classement général</h3>
+  <p class="block-sub" id="mogVoteInfo">Connecte-toi pour voter.</p>
+  <div class="mog-rank" id="mogRankList">
+    <p class="block-sub">Chargement du classement…</p>
+  </div>
+</section>
+</div>
+
+<div class="mog-modal" id="mogModal">
+  <div class="mog-modal-inner">
+    <button type="button" class="mog-modal-close" id="mogModalClose">✕ Fermer</button>
+    <h3 id="mogModalName"></h3>
+    <p class="mog-modal-sub" id="mogModalSub"></p>
+    <figure><img id="mogModalPhoto1" alt="Photo 1"><figcaption>Photo 1 — sans filtre</figcaption></figure>
+    <figure><img id="mogModalPhoto2" alt="Photo 2"><figcaption>Photo 2</figcaption></figure>
+  </div>
 </div>
 
 <footer>
@@ -584,6 +680,7 @@
   <button type="button" class="tab-btn" data-goto="communaute"><span class="tab-icon">💬</span>Communauté</button>
   <button type="button" class="tab-btn" data-goto="messages"><span class="tab-icon">📩</span>Messages</button>
   <button type="button" class="tab-btn" data-goto="diagnostic"><span class="tab-icon">🧭</span>Diagnostic</button>
+  <button type="button" class="tab-btn" data-goto="mog"><span class="tab-icon">👑</span>Mog Arena</button>
   <button type="button" class="tab-btn" id="adminTabBtn" data-goto="admin" style="display:none;"><span class="tab-icon">🛡️</span>Admin</button>
 </div>
 
@@ -605,6 +702,7 @@
     document.querySelectorAll('.tab-btn').forEach(t => t.classList.toggle('active', t.dataset.goto === id));
     window.scrollTo(0,0);
     if(id === 'admin' && typeof loadAdminStats === 'function') loadAdminStats();
+    if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
     if(typeof updateVisit === 'function') updateVisit();
   }
   document.querySelectorAll('[data-goto]').forEach(el=>{
@@ -697,12 +795,13 @@
 
   const VERIFIED_BADGE = '<span class="founder-badge" title="Compte certifié" aria-label="Compte certifié"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#7c5cff" d="M12 1.8 14.5 4l3.2-.5 1 3.1 3 1.3-1.2 3 1.2 3-3 1.3-1 3.1-3.2-.5L12 20.2 9.5 17.8l-3.2.5-1-3.1-3-1.3 1.2-3-1.2-3 3-1.3 1-3.1 3.2.5Z"/><path d="m8.7 12.3 2.2 2.2 4.4-4.7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 
-  function renderAuthorName(name, isFounder){
+  let mogTop1UserId = null;
+  function renderAuthorName(name, isFounder, userId){
     const safeName = escapeHtml(name || '');
     if(isFounder){
-      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE;
+      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '');
     }
-    return '<span class="author-name">' + safeName + '</span>';
+    return '<span class="author-name">' + safeName + '</span>' + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '');
   }
 
   async function isBannedUser(user){
@@ -919,16 +1018,204 @@
   const adminRefreshBtn = document.getElementById('adminRefreshBtn');
   if(adminRefreshBtn) adminRefreshBtn.addEventListener('click', loadAdminStats);
 
+
+  // ====== MOG ARENA ======
+  let mogTodayVotes = [];
+  function showMogMsg(text, isError){
+    const el = document.getElementById('mogMsg');
+    if(!el) return;
+    el.textContent = text;
+    el.style.display = 'block';
+    el.style.borderColor = isError ? '#5a3535' : 'var(--violet-dim)';
+    el.style.background = isError ? 'rgba(224,122,122,.12)' : 'rgba(124,92,255,.12)';
+    el.style.color = isError ? '#e07a7a' : 'var(--text)';
+  }
+  function mogPreview(inputId, imgId){
+    const input = document.getElementById(inputId);
+    const img = document.getElementById(imgId);
+    if(!input || !img) return;
+    input.addEventListener('change', ()=>{
+      const f = input.files && input.files[0];
+      if(f){ img.src = URL.createObjectURL(f); img.style.display = 'block'; }
+    });
+  }
+  mogPreview('mogPhotoProfile', 'mogPreviewProfile');
+  mogPreview('mogPhoto1', 'mogPreview1');
+  mogPreview('mogPhoto2', 'mogPreview2');
+
+  async function uploadMogPhoto(file, slot){
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = currentUser.id + '/' + Date.now() + '-' + slot + '.' + ext;
+    const { error } = await sb.storage.from('mog-photos').upload(path, file, { upsert: true });
+    if(error) throw error;
+    return sb.storage.from('mog-photos').getPublicUrl(path).data.publicUrl;
+  }
+
+  const mogApplyBtn = document.getElementById('mogApplyBtn');
+  if(mogApplyBtn) mogApplyBtn.addEventListener('click', async ()=>{
+    if(!currentUser){ showMogMsg('Crée un compte ou connecte-toi dans Communauté pour candidater.', true); showPage('communaute'); return; }
+    const fp = document.getElementById('mogPhotoProfile').files[0];
+    const f1 = document.getElementById('mogPhoto1').files[0];
+    const f2 = document.getElementById('mogPhoto2').files[0];
+    if(!fp || !f1 || !f2){ showMogMsg('Il faut 3 photos différentes : photo de profil sans filtre, photo 1 sans filtre, photo 2 comme tu veux.', true); return; }
+    if(fp.name === f1.name && fp.size === f1.size || fp.name === f2.name && fp.size === f2.size || f1.name === f2.name && f1.size === f2.size){ showMogMsg('Tes 3 photos doivent être différentes les unes des autres.', true); return; }
+    if(fp.size > 8*1024*1024 || f1.size > 8*1024*1024 || f2.size > 8*1024*1024){ showMogMsg('Photos trop lourdes : 8 Mo maximum chacune.', true); return; }
+    mogApplyBtn.disabled = true;
+    mogApplyBtn.textContent = 'Envoi en cours…';
+    try{
+      const photoProfile = await uploadMogPhoto(fp, 0);
+      const photo1 = await uploadMogPhoto(f1, 1);
+      const photo2 = await uploadMogPhoto(f2, 2);
+      const { error } = await sb.from('mog_candidates').insert({
+        user_id: currentUser.id,
+        pseudo: currentPseudo() || currentUser.email,
+        email: String(currentUser.email || '').trim().toLowerCase(),
+        profile_photo_url: photoProfile,
+        photo1_url: photo1,
+        photo2_url: photo2,
+        status: 'pending'
+      });
+      if(error) throw error;
+      showMogMsg('Candidature envoyée ! Un admin doit la valider avant ton entrée dans le classement.', false);
+      loadMogArena();
+    } catch(err){
+      showMogMsg('Erreur : ' + (err.message || err), true);
+    } finally {
+      mogApplyBtn.disabled = false;
+      mogApplyBtn.textContent = 'Envoyer ma candidature';
+    }
+  });
+
+  async function castMogVote(candidateId, direction){
+    if(!currentUser){ showMogMsg('Connecte-toi pour voter.', true); showPage('communaute'); return; }
+    const { error } = await sb.rpc('cast_mog_vote', { p_candidate_id: candidateId, p_direction: direction });
+    if(error){ showMogMsg(error.message || 'Vote refusé.', true); return; }
+    loadMogArena();
+  }
+
+  function openMogProfile(c){
+    document.getElementById('mogModalName').textContent = c.pseudo || 'Chad';
+    document.getElementById('mogModalSub').textContent = 'Score : ' + (Number(c.score) || 0);
+    document.getElementById('mogModalPhoto1').src = c.photo1_url;
+    document.getElementById('mogModalPhoto2').src = c.photo2_url;
+    document.getElementById('mogModal').classList.add('open');
+    document.getElementById('mogModal').scrollTop = 0;
+  }
+  const mogModalClose = document.getElementById('mogModalClose');
+  if(mogModalClose) mogModalClose.addEventListener('click', ()=>document.getElementById('mogModal').classList.remove('open'));
+  const mogModal = document.getElementById('mogModal');
+  if(mogModal) mogModal.addEventListener('click', e=>{ if(e.target === mogModal) mogModal.classList.remove('open'); });
+
+  async function loadMogArena(){
+    const list = document.getElementById('mogRankList');
+    const voteInfo = document.getElementById('mogVoteInfo');
+    const myStatus = document.getElementById('mogMyStatus');
+    const applyForm = document.getElementById('mogApplyForm');
+    if(!list || !sb) return;
+    try{
+      mogTodayVotes = [];
+      if(currentUser){
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+        const v = await sb.from('mog_votes').select('candidate_id, direction').eq('voter_id', currentUser.id).eq('vote_date', today);
+        if(!v.error) mogTodayVotes = v.data || [];
+        const mine = await sb.from('mog_candidates').select('status').eq('user_id', currentUser.id).limit(1);
+        if(!mine.error && mine.data && mine.data.length){
+          const st = mine.data[0].status;
+          myStatus.style.display = 'block';
+          myStatus.textContent = st === 'approved' ? '✅ Tu es dans le classement. Bonne chance, Chad.'
+            : st === 'rejected' ? '❌ Ta candidature a été refusée par un admin.'
+            : '⏳ Ta candidature est en attente de validation par un admin.';
+          if(applyForm) applyForm.style.display = 'none';
+        } else {
+          myStatus.style.display = 'none';
+          if(applyForm) applyForm.style.display = '';
+        }
+      }
+      const upUsed = mogTodayVotes.some(v => v.direction === 'up');
+      const downUsed = mogTodayVotes.some(v => v.direction === 'down');
+      if(voteInfo) voteInfo.textContent = !currentUser
+        ? 'Connecte-toi pour voter : 1 vote monter + 1 vote baisser par jour.'
+        : 'Tes votes du jour : monter ' + (upUsed ? 'utilisé ✅' : 'disponible ▲') + ' · baisser ' + (downUsed ? 'utilisé ✅' : 'disponible ▼');
+
+      const { data, error } = await sb.from('mog_candidates')
+        .select('id, user_id, pseudo, profile_photo_url, photo1_url, photo2_url, score, approved_at')
+        .eq('status', 'approved')
+        .order('score', { ascending: false })
+        .order('approved_at', { ascending: true });
+      if(error) throw error;
+      if(!data || !data.length){
+        list.innerHTML = '<p class="block-sub">Personne dans l’arène pour le moment. Sois le premier à candidater 👑</p>';
+        return;
+      }
+      mogTop1UserId = data.length ? data[0].user_id : null;
+      list.innerHTML = '';
+      data.forEach((c, i)=>{
+        const row = document.createElement('div');
+        row.className = 'mog-row' + (i === 0 ? ' top1' : '');
+        const myUp = mogTodayVotes.some(v => v.candidate_id === c.id && v.direction === 'up');
+        const myDown = mogTodayVotes.some(v => v.candidate_id === c.id && v.direction === 'down');
+        const isMe = currentUser && c.user_id === currentUser.id;
+        row.innerHTML =
+          '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
+          '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Photo de profil">' +
+          '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + '</div>' +
+          (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + (Number(c.score) || 0) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
+          '<div class="mog-votes">' +
+          '<button type="button" class="mog-vote up' + (myUp ? ' used-up' : '') + '" data-mog-up="' + c.id + '"' + ((upUsed || isMe) ? ' disabled' : '') + '>▲ Monter</button>' +
+          '<button type="button" class="mog-vote down' + (myDown ? ' used-down' : '') + '" data-mog-down="' + c.id + '"' + ((downUsed || isMe) ? ' disabled' : '') + '>▼ Baisser</button>' +
+          '</div>';
+        list.appendChild(row);
+      });
+      list.querySelectorAll('[data-mog-profile]').forEach(img => img.addEventListener('click', ()=>{
+        const c = data.find(x => String(x.id) === img.dataset.mogProfile);
+        if(c) openMogProfile(c);
+      }));
+      list.querySelectorAll('.mog-name').forEach((el, idx) => { el.style.cursor = 'pointer'; el.addEventListener('click', ()=>openMogProfile(data[idx])); });
+      list.querySelectorAll('[data-mog-up]').forEach(b => b.addEventListener('click', ()=>castMogVote(b.dataset.mogUp, 'up')));
+      list.querySelectorAll('[data-mog-down]').forEach(b => b.addEventListener('click', ()=>castMogVote(b.dataset.mogDown, 'down')));
+    } catch(err){
+      list.innerHTML = '<div class="admin-error">Mog Arena indisponible : ' + escapeHtml(err.message || String(err)) + '<br>Il faut d’abord lancer le SQL Mog Arena dans Supabase.</div>';
+    }
+  }
+
+  async function loadMogPending(){
+    const box = document.getElementById('adminMogPending');
+    if(!box || !isAdmin()){ if(box) box.innerHTML = ''; return; }
+    const { data, error } = await sb.from('mog_candidates')
+      .select('id, pseudo, email, profile_photo_url, photo1_url, photo2_url, created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true });
+    if(error){ box.innerHTML = ''; return; }
+    if(!data || !data.length){ box.innerHTML = ''; return; }
+    box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Candidatures Mog Arena à valider (' + data.length + ')</h3>' +
+      data.map(c =>
+        '<div class="mog-pending-row"><img src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Profil" style="border-radius:50%;"><img src="' + escapeHtml(c.photo1_url) + '" alt="Photo 1"><img src="' + escapeHtml(c.photo2_url) + '" alt="Photo 2">' +
+        '<div style="flex:1;min-width:0;"><b>' + escapeHtml(c.pseudo || '') + '</b><small style="display:block;color:var(--text-dim);">' + escapeHtml(c.email || '') + '</small></div>' +
+        '<button type="button" class="mog-vote up" data-mog-approve="' + c.id + '">✅ Valider</button>' +
+        '<button type="button" class="mog-vote down" data-mog-reject="' + c.id + '">❌ Refuser</button></div>'
+      ).join('');
+    box.querySelectorAll('[data-mog-approve]').forEach(b => b.addEventListener('click', async ()=>{
+      await sb.from('mog_candidates').update({ status: 'approved' }).eq('id', b.dataset.mogApprove);
+      loadMogPending();
+    }));
+    box.querySelectorAll('[data-mog-reject]').forEach(b => b.addEventListener('click', async ()=>{
+      if(!confirm('Refuser cette candidature ?')) return;
+      await sb.from('mog_candidates').update({ status: 'rejected' }).eq('id', b.dataset.mogReject);
+      loadMogPending();
+    }));
+  }
+
   function updateAuthUI(){
     const adminTabBtn = document.getElementById('adminTabBtn');
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
+    if(isAdmin()) loadMogPending();
     if(currentUser){ syncProfile(); }
     updateVisit();
     if(currentUser){
       authBox.style.display = 'none';
       postBox.style.display = 'block';
       const displayName = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || currentUser.email;
-      loggedAs.innerHTML = 'Connecté en tant que ' + renderAuthorName(displayName, isAdmin()) + (isAdmin() ? ' · Mode modérateur' : '');
+      loggedAs.innerHTML = 'Connecté en tant que ' + renderAuthorName(displayName, isAdmin(), currentUser && currentUser.id) + (isAdmin() ? ' · Mode modérateur' : '');
     } else {
       authBox.style.display = 'block';
       postBox.style.display = 'none';
@@ -1044,6 +1331,10 @@
   });
 
   async function loadPosts(){
+    try{
+      const top = await sb.from('mog_candidates').select('user_id').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true}).limit(1);
+      mogTop1UserId = (!top.error && top.data && top.data.length) ? top.data[0].user_id : null;
+    } catch(e){ mogTop1UserId = null; }
     if(!forumList) return;
     if(!sb){
       forumList.innerHTML = "<p style=\"color:var(--text-dim); text-align:center;\">Les messages s'afficheront ici une fois la base de données connectée.</p>";
@@ -1099,7 +1390,7 @@
 
     item.innerHTML = `
       <div class="rank-body">
-        <h4>${renderAuthorName(post.name, post.is_founder)} <span style="font-weight:400;color:var(--text-dim);">· ${escapeHtml(post.topic || '')}</span></h4>
+        <h4>${renderAuthorName(post.name, post.is_founder, post.user_id)} <span style="font-weight:400;color:var(--text-dim);">· ${escapeHtml(post.topic || '')}</span></h4>
         <p style="margin-top:4px; font-size:12px; color:var(--text);">${escapeHtml(post.message)}</p>
       </div>
       <div class="replies" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
@@ -1118,7 +1409,7 @@
       const rEl = document.createElement('div');
       rEl.style.cssText = 'background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:14.5px; display:flex; justify-content:space-between; gap:10px; align-items:flex-start;';
       const textSpan = document.createElement('span');
-      textSpan.innerHTML = (r.name ? renderAuthorName(r.name, r.is_founder) + ' : ' : '') + escapeHtml(r.message);
+      textSpan.innerHTML = (r.name ? renderAuthorName(r.name, r.is_founder, r.user_id) + ' : ' : '') + escapeHtml(r.message);
       rEl.appendChild(textSpan);
       if(isAdmin()){
         const adminActions = document.createElement('span');
