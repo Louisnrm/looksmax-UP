@@ -338,6 +338,14 @@
   .mog-modal figcaption{text-align:center;color:var(--text-dim);font-size:13px;margin-top:6px;}
   .mog-modal-close{display:block;margin:0 auto 10px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;}
   @media(max-width:520px){.mog-photos img{width:56px;height:56px;}.mog-profile-img{width:92px;height:92px;}.mog-pos{min-width:36px;font-size:19px;}}
+
+  .actus-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;}
+  .actus-card img{width:100%;border-radius:12px;margin-bottom:12px;display:block;}
+  .actus-date{font-size:12px;color:var(--violet);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .actus-title{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;margin:4px 0 8px;}
+  .actus-body{color:var(--text-dim);font-size:15px;line-height:1.55;white-space:pre-wrap;}
+  .actus-source{display:inline-block;margin-top:10px;color:var(--violet);font-weight:700;font-size:14px;}
+  .admin-score-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -620,6 +628,7 @@
   </div>
   <button type="button" class="btn btn-primary" id="adminRefreshBtn">Actualiser</button>
   <div id="adminMogPending"></div>
+  <div id="adminMogScores" style="margin-top:22px;"></div>
   <div id="adminContent" style="margin-top:16px;">
     <p class="block-sub">Chargement des statistiques…</p>
   </div>
@@ -632,7 +641,7 @@
     <div class="mog-crown">👑</div>
     <div class="block-tag">Mog Arena</div>
     <div class="block-title">Le classement des Chads</div>
-    <p class="block-sub">La communauté vote. Le classement évolue.<br>1 vote pour faire monter + 1 vote pour faire baisser, chaque jour.</p>
+    <p class="block-sub">La communauté vote. Le classement évolue.<br>1 vote pour faire monter + 1 vote pour faire baisser, toutes les 3 heures.</p>
   </div>
 
   <div class="mog-card" id="mogApplyBox">
@@ -683,6 +692,15 @@
   </div>
 </div>
 
+<div class="page" id="page-actus">
+<section class="block">
+  <div class="block-tag">Actus Looksmaxing</div>
+  <div class="block-title">📰 Les actus de la scène</div>
+  <p class="block-sub">Clavicular, les gros noms du looksmaxing, bans, dramas et événements. Mis à jour régulièrement.</p>
+  <div id="actusList"><p class="block-sub">Chargement des actus…</p></div>
+</section>
+</div>
+
 <footer>
   Looksmax UP · <a href="https://www.tiktok.com/@adam_mrc7" target="_blank" rel="noopener">@adam_mrc7</a> & <a href="https://www.tiktok.com/@louis_nrm" target="_blank" rel="noopener">@louis_nrm</a> sur TikTok · <a href="mailto:looksmaxup.support@gmail.com">looksmaxup.support@gmail.com</a>
 </footer>
@@ -691,6 +709,7 @@
   <button type="button" class="tab-btn active" data-goto="home"><span class="tab-icon">🏠</span>Accueil</button>
   <button type="button" class="tab-btn" data-goto="communaute"><span class="tab-icon">💬</span>Communauté</button>
   <button type="button" class="tab-btn" data-goto="mog"><span class="tab-icon">👑</span>Mog Arena</button>
+  <button type="button" class="tab-btn" data-goto="actus"><span class="tab-icon">📰</span>Actus</button>
   <button type="button" class="tab-btn" data-goto="messages"><span class="tab-icon">📩</span>Messages</button>
   <button type="button" class="tab-btn" data-goto="conseils"><span class="tab-icon">📋</span>Conseils</button>
   <button type="button" class="tab-btn" data-goto="diagnostic"><span class="tab-icon">🧭</span>Diagnostic</button>
@@ -716,8 +735,9 @@
     const activeTab = document.querySelector('.tab-btn.active');
     if(activeTab) activeTab.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
     window.scrollTo(0,0);
-    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); }
+    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogScores === 'function') loadMogScores(); }
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
+    if(id === 'actus' && typeof loadActus === 'function') loadActus();
     if(typeof updateVisit === 'function') updateVisit();
   }
   document.querySelectorAll('[data-goto]').forEach(el=>{
@@ -1139,8 +1159,8 @@
     try{
       mogTodayVotes = [];
       if(currentUser){
-        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
-        const v = await sb.from('mog_votes').select('candidate_id, direction').eq('voter_id', currentUser.id).eq('vote_date', today);
+        const since = new Date(Date.now() - 3*60*60*1000).toISOString();
+        const v = await sb.from('mog_votes').select('candidate_id, direction, created_at').eq('voter_id', currentUser.id).gte('created_at', since);
         if(!v.error) mogTodayVotes = v.data || [];
         const mine = await sb.from('mog_candidates').select('status').eq('user_id', currentUser.id).limit(1);
         if(!mine.error && mine.data && mine.data.length){
@@ -1158,8 +1178,8 @@
       const upUsed = mogTodayVotes.some(v => v.direction === 'up');
       const downUsed = mogTodayVotes.some(v => v.direction === 'down');
       if(voteInfo) voteInfo.textContent = !currentUser
-        ? 'Connecte-toi pour voter : 1 vote monter + 1 vote baisser par jour.'
-        : 'Tes votes du jour : monter ' + (upUsed ? 'utilisé ✅' : 'disponible ▲') + ' · baisser ' + (downUsed ? 'utilisé ✅' : 'disponible ▼');
+        ? 'Connecte-toi pour voter : 1 vote monter + 1 vote baisser toutes les 3 heures.'
+        : 'Tes votes (recharge toutes les 3h) : monter ' + (upUsed ? 'utilisé ✅' : 'disponible ▲') + ' · baisser ' + (downUsed ? 'utilisé ✅' : 'disponible ▼');
 
       const { data, error } = await sb.from('mog_candidates')
         .select('id, user_id, pseudo, profile_photo_url, photo1_url, photo2_url, score, approved_at')
@@ -1229,10 +1249,72 @@
     }));
   }
 
+
+  async function loadActus(){
+    const list = document.getElementById('actusList');
+    if(!list || !sb) return;
+    const { data, error } = await sb.from('actus')
+      .select('id, title, body, image_url, source_url, created_at')
+      .order('created_at', { ascending: false }).limit(50);
+    if(error){
+      list.innerHTML = '<div class="admin-error">Actus indisponibles pour le moment.</div>';
+      return;
+    }
+    if(!data || !data.length){
+      list.innerHTML = '<p class="block-sub">Aucune actu pour le moment. Reviens bientôt 📰</p>';
+      return;
+    }
+    list.innerHTML = data.map(a =>
+      '<article class="actus-card">' +
+      (a.image_url ? '<img src="' + escapeHtml(a.image_url) + '" alt="">' : '') +
+      '<div class="actus-date">' + escapeHtml(new Date(a.created_at).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })) + '</div>' +
+      '<div class="actus-title">' + escapeHtml(a.title || '') + '</div>' +
+      '<div class="actus-body">' + escapeHtml(a.body || '') + '</div>' +
+      (a.source_url ? '<a class="actus-source" href="' + escapeHtml(a.source_url) + '" target="_blank" rel="noopener">Voir la source →</a>' : '') +
+      '</article>'
+    ).join('');
+  }
+
+  async function loadMogScores(){
+    const box = document.getElementById('adminMogScores');
+    if(!box || !isAdmin()){ if(box) box.innerHTML = ''; return; }
+    const { data, error } = await sb.from('mog_candidates')
+      .select('id, pseudo, profile_photo_url, score')
+      .eq('status', 'approved')
+      .order('score', { ascending: false });
+    if(error){ box.innerHTML = ''; return; }
+    if(!data || !data.length){
+      box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Votes Mog Arena (admin)</h3><p class="block-sub">Aucun profil dans le classement pour le moment.</p>';
+      return;
+    }
+    box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Votes Mog Arena (admin)</h3>' +
+      '<p class="block-sub">Augmente ou baisse les votes/score d’un profil directement.</p>' +
+      data.map((c, i) =>
+        '<div class="mog-pending-row"><img src="' + escapeHtml(c.profile_photo_url || '') + '" alt="">' +
+        '<div style="flex:1;min-width:0;"><b>#' + (i+1) + ' ' + escapeHtml(c.pseudo || '') + '</b>' +
+        '<small style="display:block;color:var(--text-dim);">Score : ' + (Number(c.score) || 0) + '</small></div>' +
+        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="10">+10</button>' +
+        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="1">+1</button>' +
+        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-1">−1</button>' +
+        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-10">−10</button></div>'
+      ).join('');
+    box.querySelectorAll('[data-score-id]').forEach(b => b.addEventListener('click', async ()=>{
+      const id = Number(b.dataset.scoreId);
+      const delta = Number(b.dataset.scoreDelta);
+      const cand = data.find(x => x.id === id);
+      if(!cand) return;
+      b.disabled = true;
+      const { error } = await sb.from('mog_candidates')
+        .update({ score: (Number(cand.score) || 0) + delta }).eq('id', id);
+      if(error) alert('Erreur : ' + error.message);
+      loadMogScores();
+    }));
+  }
+
   function updateAuthUI(){
     const adminTabBtn = document.getElementById('adminTabBtn');
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
-    if(isAdmin()) loadMogPending();
+    if(isAdmin()){ loadMogPending(); loadMogScores(); }
     if(currentUser){ syncProfile(); }
     updateVisit();
     if(currentUser){
