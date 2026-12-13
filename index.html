@@ -715,6 +715,10 @@
   async function isBannedUser(user){
     if(!sb || !user || isAdminEmail(user.email)) return false;
     try{
+      const rpc = await sb.rpc('is_current_user_banned');
+      if(!rpc.error) return rpc.data === true;
+    } catch(err){ console.error('Vérification bannissement (fonction) :', err); }
+    try{
       const byId = await sb.from('banned_users').select('user_id').eq('user_id', user.id).limit(1);
       if(!byId.error && byId.data && byId.data.length) return true;
     } catch(err){ console.error('Vérification bannissement (id) :', err); }
@@ -1053,7 +1057,7 @@
     try{
       const { data: topPosts, error } = await sb
         .from('posts')
-        .select('*')
+        .select('id, user_id, name, topic, message, parent_id, is_founder, created_at')
         .is('parent_id', null)
         .order('created_at', { ascending: false });
       if(error){ forumList.innerHTML = '<p style="color:var(--text-dim); text-align:center;">Impossible de charger les messages pour le moment.</p>'; return; }
@@ -1062,7 +1066,7 @@
       for(const post of topPosts){
         const { data: replies } = await sb
           .from('posts')
-          .select('*')
+          .select('id, user_id, name, topic, message, parent_id, is_founder, created_at')
           .eq('parent_id', post.id)
           .order('created_at', { ascending: true });
         forumList.appendChild(renderPostItem(post, replies || []));
