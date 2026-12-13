@@ -168,6 +168,8 @@
   .author-name{color:#fff; font-weight:700;}
   .author-name.admin{color:#9d7bff;}
   .true-chad-crown{font-size:1.35em;margin-left:6px;vertical-align:-3px;filter:drop-shadow(0 0 6px rgba(255,213,74,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.6));}
+  .reign-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f5b301);color:#4a3200;font-size:12px;font-weight:800;vertical-align:middle;box-shadow:0 0 10px rgba(245,179,1,.55);white-space:nowrap}
+  .reign-badge.small{font-size:11px;padding:1px 7px}
   .true-chad-badge{display:inline-block;background:linear-gradient(90deg,#ffe082,#ffd54a,#ffb300);color:#111;font-weight:900;font-size:15px;letter-spacing:.5px;border:2px solid #fff3c4;border-radius:999px;padding:5px 16px;margin-top:6px;box-shadow:0 0 18px rgba(255,213,74,.75),0 4px 14px rgba(0,0,0,.45);}
   .founder-badge{
     display:inline-flex;
@@ -845,12 +847,39 @@
   const VERIFIED_BADGE = '<span class="founder-badge" title="Compte certifié" aria-label="Compte certifié"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#7c5cff" d="M12 1.8 14.5 4l3.2-.5 1 3.1 3 1.3-1.2 3 1.2 3-3 1.3-1 3.1-3.2-.5L12 20.2 9.5 17.8l-3.2.5-1-3.1-3-1.3 1.2-3-1.2-3 3-1.3 1-3.1 3.2.5Z"/><path d="m8.7 12.3 2.2 2.2 4.4-4.7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 
   let mogTop1UserId = null;
+  let mogReignDaysByUser = {};
+  function reignDaysFromRows(rows){
+    const totals = {};
+    (rows || []).forEach(r=>{
+      const start = new Date(r.started_at).getTime();
+      const end = r.ended_at ? new Date(r.ended_at).getTime() : Date.now();
+      if(!isFinite(start) || !isFinite(end)) return;
+      const key = r.user_id || ('c' + r.candidate_id);
+      totals[key] = (totals[key] || 0) + Math.max(0, end - start);
+    });
+    const days = {};
+    Object.keys(totals).forEach(k=>{ days[k] = Math.floor(totals[k] / 86400000) + 1; });
+    return days;
+  }
+  async function refreshMogReigns(){
+    try{ await sb.rpc('record_mog_top1'); }catch(e){}
+    try{
+      const { data, error } = await sb.from('mog_reigns').select('candidate_id, user_id, started_at, ended_at');
+      if(error) throw error;
+      mogReignDaysByUser = reignDaysFromRows(data);
+      return data || [];
+    }catch(e){ return null; }
+  }
+  function reignBadgeHtml(days, small){
+    if(!days) return '';
+    return '<span class="reign-badge' + (small ? ' small' : '') + '" title="Temps passé en top 1">👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne</span>';
+  }
   function renderAuthorName(name, isFounder, userId){
     const safeName = escapeHtml(name || '');
     if(isFounder){
-      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '');
+      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true);
     }
-    return '<span class="author-name">' + safeName + '</span>' + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '');
+    return '<span class="author-name">' + safeName + '</span>' + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true);
   }
 
   async function isBannedUser(user){
@@ -1206,6 +1235,17 @@
         return;
       }
       mogTop1UserId = data.length ? data[0].user_id : null;
+      const reignRows = await refreshMogReigns();
+      const reignDaysByCandidate = {};
+      if(reignRows){
+        const totals = {};
+        reignRows.forEach(r=>{
+          const start = new Date(r.started_at).getTime();
+          const end = r.ended_at ? new Date(r.ended_at).getTime() : Date.now();
+          totals[r.candidate_id] = (totals[r.candidate_id] || 0) + Math.max(0, end - start);
+        });
+        Object.keys(totals).forEach(k=>{ reignDaysByCandidate[k] = Math.floor(totals[k] / 86400000) + 1; });
+      }
       list.innerHTML = '';
       data.forEach((c, i)=>{
         const row = document.createElement('div');
@@ -1216,7 +1256,7 @@
         row.innerHTML =
           '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
           '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Photo de profil">' +
-          '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + '</div>' +
+           '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0)) + '</div>' +
           (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + (Number(c.score) || 0) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
           '<div class="mog-votes">' +
           '<button type="button" class="mog-vote up' + (myUp ? ' used-up' : '') + '" data-mog-up="' + c.id + '"' + ((upUsed || isMe) ? ' disabled' : '') + '>▲ Monter</button>' +
@@ -1462,6 +1502,7 @@
     try{
       const top = await sb.from('mog_candidates').select('user_id').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true}).limit(1);
       mogTop1UserId = (!top.error && top.data && top.data.length) ? top.data[0].user_id : null;
+      await refreshMogReigns();
     } catch(e){ mogTop1UserId = null; }
     if(!forumList) return;
     if(!sb){
