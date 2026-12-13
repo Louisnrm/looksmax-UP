@@ -1288,7 +1288,7 @@
     }
     list.innerHTML = data.map(a =>
       '<article class="actus-card">' +
-      (a.image_url ? '<img src="' + escapeHtml(hqImage(a.image_url, a.title)) + '" alt="">' : '') +
+      (a.image_url ? '<img src="' + escapeHtml(hqImage(a.image_url, a.title)) + '" alt=""' + ((a.title||'').toLowerCase().includes('bitcoin') ? ' style="object-position:center 18%"' : '') + '>' : '') +
       '<div class="actus-date">' + escapeHtml(new Date(a.created_at).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })) + '</div>' +
       '<div class="actus-title">' + escapeHtml(a.title || '') + '</div>' +
       '<div class="actus-body">' + escapeHtml(a.body || '') + '</div>' +
