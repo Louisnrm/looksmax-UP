@@ -1264,12 +1264,12 @@
   }
 
 
-  function hqImage(url){
+  function hqImage(url, title){
+    const t = (title || '').toLowerCase();
+    if(t.includes('kareem shami')) return 'https://www.thecityceleb.com/wp-content/uploads/2025/09/17571903824177433920010199243907.webp';
+    if(t.includes('bitcoin')) return 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Peters%2C_Braden_Eric_%282_out_of_2%29.jpg';
     if(!url) return url;
-    return url
-      .replace('=s88-c-k', '=s800-c-k')
-      .replace('/500px-', '/1000px-')
-      .replace('imgsize-42962,', 'imgsize-200000,width-1200,');
+    return url.replace('=s88-c-k', '=s800-c-k');
   }
 
   async function loadActus(){
@@ -1288,7 +1288,7 @@
     }
     list.innerHTML = data.map(a =>
       '<article class="actus-card">' +
-      (a.image_url ? '<img src="' + escapeHtml(hqImage(a.image_url)) + '" alt="">' : '') +
+      (a.image_url ? '<img src="' + escapeHtml(hqImage(a.image_url, a.title)) + '" alt="">' : '') +
       '<div class="actus-date">' + escapeHtml(new Date(a.created_at).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })) + '</div>' +
       '<div class="actus-title">' + escapeHtml(a.title || '') + '</div>' +
       '<div class="actus-body">' + escapeHtml(a.body || '') + '</div>' +
