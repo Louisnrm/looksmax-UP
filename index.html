@@ -264,6 +264,14 @@
   .diag-product img{width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--surface-2);flex:0 0 auto;}
   .diag-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
   @media(max-width:600px){.diag-grid{grid-template-columns:1fr;}}
+  .admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0;}
+  .admin-stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;}
+  .admin-stat b{display:block;font-family:'Sora',sans-serif;font-size:26px;color:var(--violet);}
+  .admin-stat span{font-size:13px;color:var(--text-dim);}
+  .admin-list{display:grid;gap:10px;margin-top:12px;}
+  .admin-row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;}
+  .admin-row small{display:block;color:var(--text-dim);margin-top:3px;word-break:break-word;}
+  .admin-error{background:rgba(224,122,122,.12);border:1px solid #5a3535;color:#e07a7a;border-radius:12px;padding:14px;font-size:14px;}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -534,6 +542,20 @@
 </div>
 
 
+<div class="page" id="page-admin">
+<section class="block" id="admin">
+  <div class="block-head">
+    <div class="block-tag">Admin uniquement</div>
+    <div class="block-title">Statistiques du site</div>
+    <p class="block-sub">Visible uniquement par les deux comptes admin.</p>
+  </div>
+  <button type="button" class="btn btn-primary" id="adminRefreshBtn">Actualiser</button>
+  <div id="adminContent" style="margin-top:16px;">
+    <p class="block-sub">Chargement des statistiques…</p>
+  </div>
+</section>
+</div>
+
 <footer>
   Looksmax UP · <a href="https://www.tiktok.com/@adam_mrc7" target="_blank" rel="noopener">@adam_mrc7</a> & <a href="https://www.tiktok.com/@louis_nrm" target="_blank" rel="noopener">@louis_nrm</a> sur TikTok · <a href="mailto:looksmaxup.support@gmail.com">looksmaxup.support@gmail.com</a>
 </footer>
@@ -544,6 +566,7 @@
   <button type="button" class="tab-btn" data-goto="communaute"><span class="tab-icon">💬</span>Communauté</button>
   <button type="button" class="tab-btn" data-goto="messages"><span class="tab-icon">📩</span>Messages</button>
   <button type="button" class="tab-btn" data-goto="diagnostic"><span class="tab-icon">🧭</span>Diagnostic</button>
+  <button type="button" class="tab-btn" id="adminTabBtn" data-goto="admin" style="display:none;"><span class="tab-icon">🛡️</span>Admin</button>
 </div>
 
 
@@ -555,11 +578,16 @@
     });
   });
 
+  let currentPageId = 'home';
   function showPage(id){
+    if(id === 'admin' && !(typeof isAdmin === 'function' && isAdmin())) id = 'communaute';
+    currentPageId = id;
     document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active'));
     document.getElementById('page-' + id).classList.add('active');
     document.querySelectorAll('.tab-btn').forEach(t => t.classList.toggle('active', t.dataset.goto === id));
     window.scrollTo(0,0);
+    if(id === 'admin' && typeof loadAdminStats === 'function') loadAdminStats();
+    if(typeof updateVisit === 'function') updateVisit();
   }
   document.querySelectorAll('[data-goto]').forEach(el=>{
     el.addEventListener('click', ()=> showPage(el.dataset.goto));
@@ -602,6 +630,14 @@
   // insertion dans banned_users et suppression dans posts réservées
   // aux deux emails admin ci-dessus. Sans ces policies, Supabase peut
   // refuser la suppression ou le bannissement même si les boutons s'affichent.
+  //
+  // PAGE ADMIN + STATISTIQUES (comptes + visites) :
+  // Exécute une fois dans Supabase > SQL Editor le SQL fourni avec
+  // cette version (tables public.profiles et public.site_visits,
+  // lecture réservée aux deux emails admin). Sans ces tables,
+  // la page Admin affichera une erreur et aucune statistique
+  // ne sera enregistrée. Les visites ne comptent qu'à partir
+  // de l'activation de ces tables.
 
   const CONFIG_MISSING = SUPABASE_URL.includes('METS_TON_URL') || SUPABASE_ANON_KEY.includes('METS_TA_CLE');
   let sb = null;
@@ -727,7 +763,144 @@
     loadPosts();
   }
 
+
+  // ====== PAGE ADMIN : comptes + visites ======
+  const visitStartedAt = Date.now();
+  let visitSessionId = null;
+  try{
+    visitSessionId = sessionStorage.getItem('lmup_visit_session');
+    if(!visitSessionId){
+      visitSessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('v' + Date.now() + Math.random().toString(16).slice(2));
+      sessionStorage.setItem('lmup_visit_session', visitSessionId);
+    }
+  } catch(err){ visitSessionId = 'v' + Date.now(); }
+  let visitRowStarted = false;
+
+  function currentPseudo(){
+    if(!currentUser) return null;
+    return currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || null;
+  }
+
+  async function syncProfile(){
+    if(!sb || !currentUser) return;
+    try{
+      await sb.from('profiles').upsert({
+        id: currentUser.id,
+        email: String(currentUser.email || '').trim().toLowerCase(),
+        tiktok_pseudo: currentPseudo(),
+        last_seen_at: new Date().toISOString()
+      }, { onConflict: 'id' });
+    } catch(err){ console.error('Profil admin :', err); }
+  }
+
+  async function startVisit(){
+    if(!sb || visitRowStarted) return;
+    visitRowStarted = true;
+    try{
+      await sb.from('site_visits').insert({
+        session_id: visitSessionId,
+        user_id: currentUser ? currentUser.id : null,
+        email: currentUser ? String(currentUser.email || '').trim().toLowerCase() : null,
+        tiktok_pseudo: currentPseudo(),
+        page: currentPageId,
+        referrer: document.referrer || null,
+        user_agent: navigator.userAgent || null,
+        duration_seconds: 0
+      });
+    } catch(err){ console.error('Visite :', err); }
+  }
+
+  async function updateVisit(){
+    if(!sb) return;
+    if(!visitRowStarted){ await startVisit(); return; }
+    try{
+      await sb.from('site_visits').update({
+        user_id: currentUser ? currentUser.id : null,
+        email: currentUser ? String(currentUser.email || '').trim().toLowerCase() : null,
+        tiktok_pseudo: currentPseudo(),
+        page: currentPageId,
+        last_seen_at: new Date().toISOString(),
+        duration_seconds: Math.round((Date.now() - visitStartedAt) / 1000)
+      }).eq('session_id', visitSessionId);
+    } catch(err){ console.error('Visite (maj) :', err); }
+  }
+  setInterval(updateVisit, 15000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'hidden') updateVisit(); });
+
+  function formatDuration(seconds){
+    const s = Math.max(0, Math.round(Number(seconds) || 0));
+    if(s < 60) return s + ' s';
+    const m = Math.floor(s / 60);
+    if(m < 60) return m + ' min ' + String(s % 60).padStart(2, '0') + ' s';
+    return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min';
+  }
+  function formatDateTime(value){
+    if(!value) return '—';
+    const d = new Date(value);
+    return isNaN(d) ? '—' : d.toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+  }
+
+  async function loadAdminStats(){
+    const box = document.getElementById('adminContent');
+    if(!box) return;
+    if(!isAdmin()){
+      box.innerHTML = '<div class="admin-error">Page réservée aux comptes admin.</div>';
+      return;
+    }
+    box.innerHTML = '<p class="block-sub">Chargement des statistiques…</p>';
+    const [profilesRes, visitsRes] = await Promise.all([
+      sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(200),
+      sb.from('site_visits').select('*').order('started_at', { ascending: false }).limit(500)
+    ]);
+    if(profilesRes.error || visitsRes.error){
+      const msg = (profilesRes.error || visitsRes.error).message || '';
+      box.innerHTML = '<div class="admin-error">Statistiques indisponibles : ' + escapeHtml(msg) +
+        '<br><br>Il faut d’abord créer les tables <b>profiles</b> et <b>site_visits</b> dans Supabase (SQL Editor), avec le SQL fourni pour cette version. Les visites ne seront comptées qu’à partir de ce moment-là.</div>';
+      return;
+    }
+    const profiles = profilesRes.data || [];
+    const visits = visitsRes.data || [];
+    const today = new Date(); today.setHours(0,0,0,0);
+    const visitsToday = visits.filter(v => new Date(v.started_at) >= today).length;
+    const uniqueVisitors = new Set(visits.map(v => v.session_id)).size;
+    const online = visits.filter(v => (Date.now() - new Date(v.last_seen_at).getTime()) < 120000).length;
+    const avgDuration = visits.length ? visits.reduce((a,v)=>a+(Number(v.duration_seconds)||0),0) / visits.length : 0;
+
+    let html = '<div class="admin-stats">' +
+      '<div class="admin-stat"><b>' + profiles.length + '</b><span>Comptes créés</span></div>' +
+      '<div class="admin-stat"><b>' + visits.length + '</b><span>Visites</span></div>' +
+      '<div class="admin-stat"><b>' + uniqueVisitors + '</b><span>Visiteurs uniques</span></div>' +
+      '<div class="admin-stat"><b>' + visitsToday + '</b><span>Visites aujourd’hui</span></div>' +
+      '<div class="admin-stat"><b>' + online + '</b><span>En ligne (2 min)</span></div>' +
+      '<div class="admin-stat"><b>' + formatDuration(avgDuration) + '</b><span>Temps moyen</span></div>' +
+      '</div>';
+
+    html += '<h3 style="font-family:Sora,sans-serif;margin-top:20px;">Comptes créés</h3>';
+    if(!profiles.length) html += '<p class="block-sub">Aucun compte enregistré pour l’instant. Les comptes apparaissent quand la personne se connecte après l’activation des statistiques.</p>';
+    html += '<div class="admin-list">' + profiles.map(pr =>
+      '<div class="admin-row">' + renderAuthorName(pr.tiktok_pseudo || pr.email || 'Sans pseudo', isAdminEmail(pr.email)) +
+      '<small>' + escapeHtml(pr.email || '') + ' · créé le ' + formatDateTime(pr.created_at) +
+      ' · dernière connexion ' + formatDateTime(pr.last_seen_at) + '</small></div>'
+    ).join('') + '</div>';
+
+    html += '<h3 style="font-family:Sora,sans-serif;margin-top:24px;">Visites récentes</h3>';
+    if(!visits.length) html += '<p class="block-sub">Aucune visite enregistrée pour l’instant.</p>';
+    html += '<div class="admin-list">' + visits.slice(0, 50).map(v =>
+      '<div class="admin-row">' + (v.tiktok_pseudo ? renderAuthorName(v.tiktok_pseudo, isAdminEmail(v.email)) : '<span class="author-name">Visiteur</span>') +
+      '<small>' + formatDateTime(v.started_at) + ' · durée ' + formatDuration(v.duration_seconds) +
+      ' · page ' + escapeHtml(v.page || '—') + (v.email ? ' · ' + escapeHtml(v.email) : '') + '</small></div>'
+    ).join('') + '</div>';
+
+    box.innerHTML = html;
+  }
+  const adminRefreshBtn = document.getElementById('adminRefreshBtn');
+  if(adminRefreshBtn) adminRefreshBtn.addEventListener('click', loadAdminStats);
+
   function updateAuthUI(){
+    const adminTabBtn = document.getElementById('adminTabBtn');
+    if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
+    if(currentUser){ syncProfile(); }
+    updateVisit();
     if(currentUser){
       authBox.style.display = 'none';
       postBox.style.display = 'block';
@@ -1044,7 +1217,7 @@
   document.getElementById('diagBack').addEventListener('click',diagShowStep1);
   document.getElementById('diagBack2').addEventListener('click',diagShowStep1);
 
-  refreshSession();
+  refreshSession().then(()=>startVisit());
 </script>
 
 </body>
