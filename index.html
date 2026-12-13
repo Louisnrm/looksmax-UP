@@ -165,16 +165,16 @@
   .rank-body h4{font-size:14px; font-weight:600;}
   .rank-body span{font-size:12px; color:var(--text-dim);}
   .rank-votes{display:flex; align-items:center; gap:8px;}
+  .author-name{color:#fff; font-weight:700;}
+  .author-name.admin{color:#9d7bff;}
   .founder-badge{
     display:inline-flex;
     align-items:center;
-    gap:3px;
-    font-size:11.5px;
-    font-weight:700;
-    color:#3897f0;
+    margin-left:4px;
+    color:#7c5cff;
     vertical-align:middle;
   }
-  .founder-badge svg{flex:0 0 auto;}
+  .founder-badge svg{flex:0 0 auto; display:block;}
   .vbtn{
     width:30px; height:30px; border-radius:8px; border:1px solid var(--line);
     background:transparent; color:var(--text); cursor:pointer; font-size:14px;
@@ -439,16 +439,16 @@
     <h3>Connexion</h3>
     <p>Un compte est nécessaire pour poster — ça permet de gérer les comptes malveillants si besoin.</p>
     <div class="field">
-      <label for="authName">Prénom / pseudo (visible publiquement)</label>
-      <input type="text" id="authName">
+      <label for="authName">Pseudo TikTok (visible publiquement)</label>
+      <input type="text" id="authName" placeholder="@tonpseudo" autocomplete="username" autocapitalize="none" spellcheck="false">
     </div>
     <div class="field">
       <label for="authEmail">Email</label>
-      <input type="email" id="authEmail">
+      <input type="email" id="authEmail" placeholder="ton@email.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
     </div>
     <div class="field">
       <label for="authPassword">Mot de passe</label>
-      <input type="password" id="authPassword">
+      <input type="password" id="authPassword" placeholder="6 caractères minimum" autocomplete="current-password">
     </div>
     <div style="display:flex; gap:10px;">
       <button type="button" class="submit" id="signUpBtn" style="flex:1;">S'inscrire</button>
@@ -577,8 +577,31 @@
   // 3. Colle-les ci-dessous
   const SUPABASE_URL = "https://sbtpzmruufibiilgwrdy.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_PWnu_l8yFZyNgdfN8Di5Xw_i7ejW7EO";
-  // L'email qui aura les droits de modération (suppression + bannissement) :
+  // Les emails qui auront les droits de modération (suppression + bannissement) :
   const ADMIN_EMAILS = ["looksmaxup.support@gmail.com", "orylouis0412@gmail.com"];
+  // IMPORTANT — inscription sans code par email :
+  // Dans Supabase > Authentication > Providers > Email, désactive "Confirm email".
+  // Sans ce réglage, Supabase continuera d'envoyer un email de confirmation,
+  // et le site seul ne peut pas contourner cette vérification.
+  // Une fois désactivé, l'inscription crée le compte et connecte l'utilisateur
+  // directement, sans code. La reconnexion se fait avec email + mot de passe.
+  //
+  // MODÉRATION (suppression + bannissement par email) :
+  // Pour que le bannissement par email et la suppression par les admins
+  // fonctionnent vraiment côté serveur, exécute une fois dans
+  // Supabase > SQL Editor :
+  //   alter table public.posts add column if not exists author_email text;
+  //   create table if not exists public.banned_users (
+  //     id bigint generated always as identity primary key,
+  //     user_id uuid,
+  //     email text unique,
+  //     created_at timestamptz default now()
+  //   );
+  //   alter table public.banned_users add column if not exists email text;
+  // Puis vérifie les policies RLS : lecture de banned_users autorisée,
+  // insertion dans banned_users et suppression dans posts réservées
+  // aux deux emails admin ci-dessus. Sans ces policies, Supabase peut
+  // refuser la suppression ou le bannissement même si les boutons s'affichent.
 
   const CONFIG_MISSING = SUPABASE_URL.includes('METS_TON_URL') || SUPABASE_ANON_KEY.includes('METS_TA_CLE');
   let sb = null;
@@ -597,16 +620,119 @@
   const authMsg = document.getElementById('authMsg');
   const forumList = document.getElementById('forumList');
 
+  function isAdminEmail(email){
+    return ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
+  }
+
   function isAdmin(){
-    return currentUser && ADMIN_EMAILS.includes(currentUser.email);
+    return currentUser && isAdminEmail(currentUser.email);
+  }
+
+  function isValidEmail(email){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  }
+
+  function normalizeTikTokPseudo(raw){
+    const pseudo = String(raw || '').trim().replace(/^@+/, '').replace(/\s+/g, '');
+    return pseudo ? '@' + pseudo : '';
+  }
+
+  function isValidTikTokPseudo(pseudo){
+    return /^@[A-Za-z0-9._]{2,24}$/.test(pseudo);
+  }
+
+  const VERIFIED_BADGE = '<span class="founder-badge" title="Compte certifié" aria-label="Compte certifié"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#7c5cff" d="M12 1.8 14.5 4l3.2-.5 1 3.1 3 1.3-1.2 3 1.2 3-3 1.3-1 3.1-3.2-.5L12 20.2 9.5 17.8l-3.2.5-1-3.1-3-1.3 1.2-3-1.2-3 3-1.3 1-3.1 3.2.5Z"/><path d="m8.7 12.3 2.2 2.2 4.4-4.7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+
+  function renderAuthorName(name, isFounder){
+    const safeName = escapeHtml(name || '');
+    if(isFounder){
+      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE;
+    }
+    return '<span class="author-name">' + safeName + '</span>';
+  }
+
+  async function isBannedUser(user){
+    if(!sb || !user || isAdminEmail(user.email)) return false;
+    try{
+      const byId = await sb.from('banned_users').select('user_id').eq('user_id', user.id).limit(1);
+      if(!byId.error && byId.data && byId.data.length) return true;
+    } catch(err){ console.error('Vérification bannissement (id) :', err); }
+    try{
+      const email = String(user.email || '').trim().toLowerCase();
+      if(email){
+        const byEmail = await sb.from('banned_users').select('email').eq('email', email).limit(1);
+        if(!byEmail.error && byEmail.data && byEmail.data.length) return true;
+      }
+    } catch(err){ console.error('Vérification bannissement (email) :', err); }
+    return false;
+  }
+
+  async function enforceBan(user){
+    if(!(await isBannedUser(user))) return false;
+    try{ await sb.auth.signOut(); } catch(err){}
+    currentUser = null;
+    updateAuthUI();
+    showAuthMsg('⛔ Ce compte est banni : tu peux toujours visiter le site, mais tu ne peux plus te connecter ni poster de messages avec cet email.', true);
+    return true;
+  }
+
+  async function insertPost(payload){
+    let result = await sb.from('posts').insert({
+      ...payload,
+      author_email: String(currentUser.email || '').trim().toLowerCase()
+    });
+    if(result.error && /author_email/i.test(result.error.message || '')){
+      // Ancienne table posts sans colonne author_email : on réessaie sans.
+      result = await sb.from('posts').insert(payload);
+    }
+    return result;
+  }
+
+  async function banAuthor(authorPost){
+    if(!isAdmin()) return;
+    if(authorPost.is_founder || isAdminEmail(authorPost.author_email)){
+      alert('Impossible de bannir un compte admin.');
+      return;
+    }
+    const knownEmail = String(authorPost.author_email || '').trim().toLowerCase();
+    const entered = prompt(
+      "Bannir l'auteur de ce message ?\nIl pourra toujours visiter le site, mais plus se connecter ni poster.\n\nEmail du compte à bannir (laisse vide si tu ne le connais pas, le compte sera alors banni par son identifiant) :",
+      knownEmail
+    );
+    if(entered === null) return;
+    const email = entered.trim().toLowerCase();
+    if(email && !isValidEmail(email)){ alert('Email invalide, bannissement annulé.'); return; }
+    if(email && isAdminEmail(email)){ alert('Impossible de bannir un compte admin.'); return; }
+
+    let result = await sb.from('banned_users').insert({
+      user_id: authorPost.user_id || null,
+      email: email || null
+    });
+    if(result.error && /email/i.test(result.error.message || '')){
+      result = await sb.from('banned_users').insert({ user_id: authorPost.user_id });
+      if(!result.error){
+        alert("Compte banni par son identifiant. Pour bannir aussi par email, ajoute la colonne email à la table banned_users dans Supabase (voir le commentaire dans le code).");
+        return;
+      }
+    }
+    if(result.error){ alert('Erreur lors du bannissement : ' + result.error.message); return; }
+    alert(email ? 'Compte banni pour cet email : ' + email : 'Utilisateur banni.');
+  }
+
+  async function deletePost(postId){
+    if(!isAdmin()) return;
+    if(!confirm('Supprimer ce message ?')) return;
+    const { error } = await sb.from('posts').delete().eq('id', postId);
+    if(error){ alert('Erreur lors de la suppression : ' + error.message); return; }
+    loadPosts();
   }
 
   function updateAuthUI(){
     if(currentUser){
       authBox.style.display = 'none';
       postBox.style.display = 'block';
-      const displayName = currentUser.user_metadata?.display_name || currentUser.email;
-      loggedAs.textContent = 'Connecté en tant que ' + displayName + (isAdmin() ? ' · Mode modérateur' : '');
+      const displayName = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || currentUser.email;
+      loggedAs.innerHTML = 'Connecté en tant que ' + renderAuthorName(displayName, isAdmin()) + (isAdmin() ? ' · Mode modérateur' : '');
     } else {
       authBox.style.display = 'block';
       postBox.style.display = 'none';
@@ -619,6 +745,7 @@
     try{
       const { data } = await sb.auth.getSession();
       currentUser = data.session ? data.session.user : null;
+      if(currentUser && await enforceBan(currentUser)) return;
     } catch(err){
       console.error('Erreur de session :', err);
       currentUser = null;
@@ -641,20 +768,38 @@
 
   document.getElementById('signUpBtn').addEventListener('click', async ()=>{
     if(!sb){ showAuthMsg("⚠️ Configuration Supabase manquante — voir le message ci-dessus.", true); return; }
-    const name = document.getElementById('authName').value.trim();
-    const email = document.getElementById('authEmail').value.trim();
+    const tiktokPseudo = normalizeTikTokPseudo(document.getElementById('authName').value);
+    const email = document.getElementById('authEmail').value.trim().toLowerCase();
     const password = document.getElementById('authPassword').value;
-    if(!name || !email || !password){ showAuthMsg('Remplis prénom, email et mot de passe.', true); return; }
+    if(!tiktokPseudo || !email || !password){ showAuthMsg('Remplis pseudo TikTok, email et mot de passe.', true); return; }
+    if(!isValidTikTokPseudo(tiktokPseudo)){ showAuthMsg('Pseudo TikTok invalide : lettres, chiffres, point ou underscore, 2 à 24 caractères (ex. @louis_nrm).', true); return; }
+    if(!isValidEmail(email)){ showAuthMsg('Email invalide : vérifie le format (ex. ton@email.com).', true); return; }
+    if(password.length < 6){ showAuthMsg('Mot de passe trop court : 6 caractères minimum.', true); return; }
     try{
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: name } } });
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: tiktokPseudo, tiktok_pseudo: tiktokPseudo } }
+      });
       if(error){ showAuthMsg("Erreur à l'inscription : " + error.message, true); return; }
       if(data.session){
-        showAuthMsg('Compte créé et connecté !', false);
         currentUser = data.session.user;
+        if(await enforceBan(currentUser)) return;
+        showAuthMsg('Compte créé et connecté ! Aucun code ne t\'a été envoyé.', false);
         updateAuthUI();
-      } else {
-        showAuthMsg("Compte créé. Vérifie ta boîte mail pour confirmer ton adresse avant de te connecter (pense à checker aussi le dossier spam/indésirables).", false);
+        return;
       }
+      // Pas de session immédiate : on tente la connexion directe avec
+      // l'email + mot de passe qui viennent d'être choisis.
+      const { data: signInData, error: signInError } = await sb.auth.signInWithPassword({ email, password });
+      if(!signInError && signInData.user){
+        currentUser = signInData.user;
+        if(await enforceBan(currentUser)) return;
+        showAuthMsg('Compte créé et connecté ! Aucun code ne t\'a été envoyé.', false);
+        updateAuthUI();
+        return;
+      }
+      showAuthMsg("Compte créé, mais Supabase demande encore une confirmation par email. Pour supprimer le code, désactive \"Confirm email\" dans Supabase > Authentication > Providers > Email, puis reconnecte-toi avec ton email et ton mot de passe.", true);
     } catch(err){
       showAuthMsg("Impossible de contacter le serveur (" + err.message + "). Vérifie ta connexion ou la configuration Supabase.", true);
     }
@@ -662,14 +807,16 @@
 
   document.getElementById('signInBtn').addEventListener('click', async ()=>{
     if(!sb){ showAuthMsg("⚠️ Configuration Supabase manquante — voir le message ci-dessus.", true); return; }
-    const email = document.getElementById('authEmail').value.trim();
+    const email = document.getElementById('authEmail').value.trim().toLowerCase();
     const password = document.getElementById('authPassword').value;
     if(!email || !password){ showAuthMsg('Remplis email et mot de passe.', true); return; }
+    if(!isValidEmail(email)){ showAuthMsg('Email invalide : vérifie le format (ex. ton@email.com).', true); return; }
     try{
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if(error){ showAuthMsg("Erreur de connexion : " + error.message, true); return; }
-      showAuthMsg('Connexion réussie !', false);
       currentUser = data.user;
+      if(await enforceBan(currentUser)) return;
+      showAuthMsg('Connexion réussie !', false);
       updateAuthUI();
     } catch(err){
       showAuthMsg("Impossible de contacter le serveur (" + err.message + "). Vérifie ta connexion ou la configuration Supabase.", true);
@@ -688,9 +835,10 @@
     const topic = document.getElementById('ctopic').value;
     const message = document.getElementById('cmsg').value.trim();
     if(!message) return;
-    const name = currentUser.user_metadata?.display_name || currentUser.email;
-    const is_founder = ADMIN_EMAILS.includes(currentUser.email);
-    const { error } = await sb.from('posts').insert({
+    if(await enforceBan(currentUser)) return;
+    const name = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || currentUser.email;
+    const is_founder = isAdminEmail(currentUser.email);
+    const { error } = await insertPost({
       user_id: currentUser.id, name, topic, message, parent_id: null, is_founder
     });
     if(error){ alert("Erreur lors de la publication : " + error.message); return; }
@@ -739,7 +887,7 @@
 
     item.innerHTML = `
       <div class="rank-body">
-        <h4>${escapeHtml(post.name)}${post.is_founder ? ' <span class="founder-badge"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#3897f0"/><path d="M9 12.5l2 2 4.5-5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Fondateur</span>' : ''} <span style="font-weight:400;color:var(--text-dim);">· ${escapeHtml(post.topic || '')}</span></h4>
+        <h4>${renderAuthorName(post.name, post.is_founder)} <span style="font-weight:400;color:var(--text-dim);">· ${escapeHtml(post.topic || '')}</span></h4>
         <p style="margin-top:4px; font-size:12px; color:var(--text);">${escapeHtml(post.message)}</p>
       </div>
       <div class="replies" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
@@ -758,19 +906,26 @@
       const rEl = document.createElement('div');
       rEl.style.cssText = 'background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:14.5px; display:flex; justify-content:space-between; gap:10px; align-items:flex-start;';
       const textSpan = document.createElement('span');
-      const badgeHtml = r.is_founder ? ' <span class="founder-badge"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#3897f0"/><path d="M9 12.5l2 2 4.5-5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Fondateur</span>' : '';
-      textSpan.innerHTML = (r.name ? '<strong>' + escapeHtml(r.name) + '</strong>' + badgeHtml + ' : ' : '') + escapeHtml(r.message);
+      textSpan.innerHTML = (r.name ? renderAuthorName(r.name, r.is_founder) + ' : ' : '') + escapeHtml(r.message);
       rEl.appendChild(textSpan);
       if(isAdmin()){
+        const adminActions = document.createElement('span');
+        adminActions.style.cssText = 'display:flex; gap:6px; flex:0 0 auto;';
         const rDel = document.createElement('button');
         rDel.type = 'button';
         rDel.textContent = '🗑️';
-        rDel.style.cssText = 'background:none; border:none; color:var(--text-dim); cursor:pointer; flex:0 0 auto;';
-        rDel.addEventListener('click', async ()=>{
-          await sb.from('posts').delete().eq('id', r.id);
-          loadPosts();
-        });
-        rEl.appendChild(rDel);
+        rDel.title = 'Supprimer cette réponse';
+        rDel.style.cssText = 'background:none; border:none; color:var(--text-dim); cursor:pointer;';
+        rDel.addEventListener('click', ()=> deletePost(r.id));
+        const rBan = document.createElement('button');
+        rBan.type = 'button';
+        rBan.textContent = '⛔';
+        rBan.title = "Bannir l'auteur de cette réponse";
+        rBan.style.cssText = 'background:none; border:none; color:#e07a7a; cursor:pointer;';
+        rBan.addEventListener('click', ()=> banAuthor(r));
+        adminActions.appendChild(rDel);
+        adminActions.appendChild(rBan);
+        rEl.appendChild(adminActions);
       }
       repliesEl.appendChild(rEl);
     });
@@ -785,9 +940,10 @@
       const input = item.querySelector('.replyInput');
       const text = input.value.trim();
       if(!text || !currentUser) return;
-      const name = currentUser.user_metadata?.display_name || currentUser.email;
-      const is_founder = ADMIN_EMAILS.includes(currentUser.email);
-      const { error } = await sb.from('posts').insert({
+      if(await enforceBan(currentUser)) return;
+      const name = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || currentUser.email;
+      const is_founder = isAdminEmail(currentUser.email);
+      const { error } = await insertPost({
         user_id: currentUser.id, name, message: text, parent_id: post.id, is_founder
       });
       if(error){ alert("Erreur : " + error.message); return; }
@@ -796,17 +952,8 @@
     });
 
     if(isAdmin()){
-      item.querySelector('.delBtn').addEventListener('click', async ()=>{
-        if(!confirm('Supprimer ce message ?')) return;
-        await sb.from('posts').delete().eq('id', post.id);
-        loadPosts();
-      });
-      item.querySelector('.banBtn').addEventListener('click', async ()=>{
-        if(!confirm("Bannir l'auteur de ce message ? Il ne pourra plus poster ni répondre.")) return;
-        const { error } = await sb.from('banned_users').insert({ user_id: post.user_id });
-        if(error){ alert("Erreur : " + error.message); return; }
-        alert('Utilisateur banni.');
-      });
+      item.querySelector('.delBtn').addEventListener('click', ()=> deletePost(post.id));
+      item.querySelector('.banBtn').addEventListener('click', ()=> banAuthor(post));
     }
 
     return item;
