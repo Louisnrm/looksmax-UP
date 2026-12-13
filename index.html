@@ -348,6 +348,18 @@
   .admin-score-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#7c4dff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Looksmax UP">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<style>
+#installAppBtn{position:fixed;right:14px;bottom:96px;z-index:9998;background:linear-gradient(135deg,#7c4dff,#b388ff);color:#fff;border:none;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(124,77,255,.55);cursor:pointer;display:none}
+#installAppBtn:active{transform:scale(.97)}
+</style>
 </head>
 <body>
 
@@ -1689,5 +1701,35 @@
   refreshSession().then(()=>startVisit());
 </script>
 
+<button id="installAppBtn" type="button">📲 Installer l'appli</button>
+<script>
+(function(){
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+  }
+  const btn = document.getElementById('installAppBtn');
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); deferred = e;
+    if (!standalone) btn.style.display = 'block';
+  });
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS && !standalone) btn.style.display = 'block';
+  btn.addEventListener('click', async () => {
+    if (deferred) {
+      deferred.prompt();
+      const choice = await deferred.userChoice;
+      if (choice.outcome === 'accepted') btn.style.display = 'none';
+      deferred = null;
+    } else if (isIOS) {
+      alert("Pour installer l'appli : appuie sur Partager (le carré avec la flèche), puis « Sur l'écran d'accueil ».");
+    } else {
+      alert("Pour installer l'appli : ouvre le menu ⋮ de ton navigateur, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
+    }
+  });
+  window.addEventListener('appinstalled', () => { btn.style.display = 'none'; });
+})();
+</script>
 </body>
 </html>
