@@ -708,7 +708,7 @@
     const activeTab = document.querySelector('.tab-btn.active');
     if(activeTab) activeTab.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
     window.scrollTo(0,0);
-    if(id === 'admin' && typeof loadAdminStats === 'function') loadAdminStats();
+    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); }
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
     if(typeof updateVisit === 'function') updateVisit();
   }
@@ -1192,9 +1192,9 @@
       .select('id, pseudo, profile_photo_url, photo1_url, photo2_url, created_at')
       .eq('status', 'pending')
       .order('created_at', { ascending: true });
-    if(error){ box.innerHTML = ''; return; }
-    if(!data || !data.length){ box.innerHTML = ''; return; }
-    box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Candidatures Mog Arena à valider (' + data.length + ')</h3>' +
+    if(error){ box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Inscriptions Mog Arena à valider</h3><div class="admin-error">Impossible de charger les candidatures : ' + escapeHtml(error.message || '') + '</div>'; return; }
+    if(!data || !data.length){ box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Inscriptions Mog Arena à valider</h3><p class="block-sub">Aucune candidature en attente pour le moment. Quand quelqu’un s’inscrit à la Mog Arena, il apparaîtra ici avec ses 3 photos et les boutons Valider / Refuser.</p>'; return; }
+    box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Inscriptions Mog Arena à valider (' + data.length + ')</h3>' +
       data.map(c =>
         '<div class="mog-pending-row"><img src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Profil" style="border-radius:50%;"><img src="' + escapeHtml(c.photo1_url) + '" alt="Photo 1"><img src="' + escapeHtml(c.photo2_url) + '" alt="Photo 2">' +
         '<div style="flex:1;min-width:0;"><b>' + escapeHtml(c.pseudo || '') + '</b><small style="display:block;color:var(--text-dim);">Candidature du ' + escapeHtml(new Date(c.created_at).toLocaleDateString('fr-FR')) + '</small></div>' +
