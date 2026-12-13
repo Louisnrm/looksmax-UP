@@ -340,7 +340,7 @@
   @media(max-width:520px){.mog-photos img{width:56px;height:56px;}.mog-profile-img{width:92px;height:92px;}.mog-pos{min-width:36px;font-size:19px;}}
 
   .actus-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;}
-  .actus-card img{width:100%;border-radius:12px;margin-bottom:12px;display:block;}
+  .actus-card img{width:100%;max-height:420px;object-fit:cover;object-position:center;border-radius:12px;margin-bottom:12px;display:block;image-rendering:auto;}
   .actus-date{font-size:12px;color:var(--violet);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
   .actus-title{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;margin:4px 0 8px;}
   .actus-body{color:var(--text-dim);font-size:15px;line-height:1.55;white-space:pre-wrap;}
@@ -708,10 +708,10 @@
 
 <div class="page" id="page-actus">
 <section class="block">
-  <div class="block-tag">Actus Looksmaxing</div>
-  <div class="block-title">📰 Les actus de la scène</div>
+  <div class="block-tag">News Looksmaxing</div>
+  <div class="block-title">📰 Les news de la scène</div>
   <p class="block-sub">Clavicular, les gros noms du looksmaxing, bans, dramas et événements. Mis à jour régulièrement.</p>
-  <div id="actusList"><p class="block-sub">Chargement des actus…</p></div>
+  <div id="actusList"><p class="block-sub">Chargement des news…</p></div>
 </section>
 </div>
 
@@ -723,7 +723,7 @@
   <button type="button" class="tab-btn active" data-goto="home"><span class="tab-icon">🏠</span>Accueil</button>
   <button type="button" class="tab-btn" data-goto="communaute"><span class="tab-icon">💬</span>Communauté</button>
   <button type="button" class="tab-btn" data-goto="mog"><span class="tab-icon">👑</span>Mog Arena</button>
-  <button type="button" class="tab-btn" data-goto="actus"><span class="tab-icon">📰</span>Actus</button>
+  <button type="button" class="tab-btn" data-goto="actus"><span class="tab-icon">📰</span>News</button>
   <button type="button" class="tab-btn" data-goto="messages"><span class="tab-icon">📩</span>Messages</button>
   <button type="button" class="tab-btn" data-goto="conseils"><span class="tab-icon">📋</span>Conseils</button>
   <button type="button" class="tab-btn" data-goto="diagnostic"><span class="tab-icon">🧭</span>Diagnostic</button>
@@ -1271,7 +1271,7 @@
       .select('id, title, body, image_url, source_url, created_at')
       .order('created_at', { ascending: false }).limit(50);
     if(error){
-      list.innerHTML = '<div class="admin-error">Actus indisponibles pour le moment.</div>';
+      list.innerHTML = '<div class="admin-error">News indisponibles pour le moment.</div>';
       return;
     }
     if(!data || !data.length){
