@@ -273,10 +273,35 @@
   .admin-row small{display:block;color:var(--text-dim);margin-top:3px;word-break:break-word;}
   .admin-error{background:rgba(224,122,122,.12);border:1px solid #5a3535;color:#e07a7a;border-radius:12px;padding:14px;font-size:14px;}
 
+
+  /* Bandeau navigateur intégré (TikTok, Instagram...) */
+  #inAppBanner{display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#1a1030;border-bottom:3px solid #e53935;padding:14px 16px 16px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6);}
+  #inAppBanner.show{display:block;}
+  #inAppBanner .inapp-title{font-family:'Sora',sans-serif;font-weight:800;font-size:21px;line-height:1.25;color:#fff;}
+  #inAppBanner .inapp-title span{color:#ff5252;}
+  #inAppBanner .inapp-sub{margin-top:6px;font-size:14px;color:var(--text-dim);line-height:1.45;}
+  #inAppBanner .inapp-sub b{color:#fff;}
+  #inAppBanner .inapp-arrow{position:absolute;top:2px;right:14px;font-size:44px;line-height:1;color:#ff1744;animation:inappBounce 0.8s ease-in-out infinite alternate;text-shadow:0 0 14px rgba(255,23,68,.8);}
+  @keyframes inappBounce{from{transform:translateY(0) rotate(18deg);}to{transform:translateY(-10px) rotate(18deg);}}
+  #inAppBanner .inapp-actions{margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  #inAppBanner .inapp-copy{background:#e53935;color:#fff;border:none;border-radius:999px;padding:11px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:15px;cursor:pointer;}
+  #inAppBanner .inapp-close{background:transparent;color:var(--text-dim);border:1px solid var(--line);border-radius:999px;padding:11px 18px;font-size:14px;cursor:pointer;}
+  body.inapp-open{padding-top:190px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+
+<div id="inAppBanner" role="alert">
+  <div class="inapp-arrow" aria-hidden="true">↗</div>
+  <div class="inapp-title">⚠️ OUVRE DANS TON <span>NAVIGATEUR</span></div>
+  <div class="inapp-sub">Tu es dans le navigateur de TikTok : ton compte ne restera pas connecté ici.<br>
+  Appuie sur les <b>⋯ en haut à droite</b>, puis sur <b>« Ouvrir dans le navigateur »</b>.</div>
+  <div class="inapp-actions">
+    <button type="button" class="inapp-copy" id="inAppCopyBtn">Copier le lien du site</button>
+    <button type="button" class="inapp-close" id="inAppCloseBtn">Continuer ici</button>
+  </div>
+</div>
 
 <header>
   <nav class="wrap">
@@ -1216,6 +1241,39 @@
   });
   document.getElementById('diagBack').addEventListener('click',diagShowStep1);
   document.getElementById('diagBack2').addEventListener('click',diagShowStep1);
+
+
+  // ====== Détection navigateur intégré (TikTok, Instagram, Facebook...) ======
+  // Dans ces navigateurs intégrés, la connexion au compte ne reste pas
+  // enregistrée : on affiche un gros bandeau qui indique d'ouvrir le site
+  // dans le vrai navigateur. Dans un vrai navigateur, rien ne s'affiche.
+  (function(){
+    const ua = navigator.userAgent || '';
+    const inApp = /TikTok|musical_ly|Bytedance|Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|Line\/|MicroMessenger/i.test(ua)
+      || /;\s*wv\)/i.test(ua);
+    if(!inApp) return;
+    try{ if(sessionStorage.getItem('lmup_inapp_dismissed')) return; } catch(err){}
+    const bannerEl = document.getElementById('inAppBanner');
+    if(!bannerEl) return;
+    bannerEl.classList.add('show');
+    document.body.classList.add('inapp-open');
+    const copyBtn = document.getElementById('inAppCopyBtn');
+    if(copyBtn) copyBtn.addEventListener('click', async ()=>{
+      const url = 'https://looksmaxup.vercel.app';
+      try{
+        await navigator.clipboard.writeText(url);
+        copyBtn.textContent = 'Lien copié ! Colle-le dans Chrome';
+      } catch(err){
+        prompt('Copie ce lien et colle-le dans ton navigateur :', url);
+      }
+    });
+    const closeBtn = document.getElementById('inAppCloseBtn');
+    if(closeBtn) closeBtn.addEventListener('click', ()=>{
+      bannerEl.classList.remove('show');
+      document.body.classList.remove('inapp-open');
+      try{ sessionStorage.setItem('lmup_inapp_dismissed', '1'); } catch(err){}
+    });
+  })();
 
   refreshSession().then(()=>startVisit());
 </script>
