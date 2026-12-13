@@ -357,8 +357,10 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <style>
-#installAppBtn{position:fixed;right:14px;bottom:96px;z-index:9998;background:linear-gradient(135deg,#7c4dff,#b388ff);color:#fff;border:none;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(124,77,255,.55);cursor:pointer;display:none}
+#installWrap{position:fixed;right:14px;bottom:96px;z-index:9998;display:none;align-items:center;gap:6px}
+#installAppBtn{background:linear-gradient(135deg,#7c4dff,#b388ff);color:#fff;border:none;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(124,77,255,.55);cursor:pointer}
 #installAppBtn:active{transform:scale(.97)}
+#installCloseBtn{width:30px;height:30px;border-radius:50%;border:none;background:rgba(20,16,40,.85);color:#fff;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
@@ -1701,26 +1703,31 @@
   refreshSession().then(()=>startVisit());
 </script>
 
-<button id="installAppBtn" type="button">📲 Installer l'appli</button>
+<div id="installWrap"><button id="installAppBtn" type="button">📲 Installer l'appli</button><button id="installCloseBtn" type="button" aria-label="Fermer">✕</button></div>
 <script>
 (function(){
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{}));
   }
   const btn = document.getElementById('installAppBtn');
+  const wrap = document.getElementById('installWrap');
+  const closeBtn = document.getElementById('installCloseBtn');
+  const dismissedAt = Number(localStorage.getItem('lmup_install_dismissed') || 0);
+  const recentlyDismissed = Date.now() - dismissedAt < 7*24*60*60*1000;
+  closeBtn.addEventListener('click', () => { wrap.style.display='none'; localStorage.setItem('lmup_install_dismissed', String(Date.now())); });
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   let deferred = null;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); deferred = e;
-    if (!standalone) btn.style.display = 'block';
+    if (!standalone && !recentlyDismissed) wrap.style.display = 'flex';
   });
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (isIOS && !standalone) btn.style.display = 'block';
+  if (isIOS && !standalone && !recentlyDismissed) wrap.style.display = 'flex';
   btn.addEventListener('click', async () => {
     if (deferred) {
       deferred.prompt();
       const choice = await deferred.userChoice;
-      if (choice.outcome === 'accepted') btn.style.display = 'none';
+      if (choice.outcome === 'accepted') wrap.style.display = 'none';
       deferred = null;
     } else if (isIOS) {
       alert("Pour installer l'appli : appuie sur Partager (le carré avec la flèche), puis « Sur l'écran d'accueil ».");
@@ -1728,7 +1735,7 @@
       alert("Pour installer l'appli : ouvre le menu ⋮ de ton navigateur, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
     }
   });
-  window.addEventListener('appinstalled', () => { btn.style.display = 'none'; });
+  window.addEventListener('appinstalled', () => { wrap.style.display = 'none'; });
 })();
 </script>
 </body>
