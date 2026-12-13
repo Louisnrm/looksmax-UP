@@ -496,14 +496,7 @@
     <form id="contactForm">
       <div class="field">
         <label for="ctopic">Sujet</label>
-        <select id="ctopic">
-          <option>Alimentation</option>
-          <option>Musculation</option>
-          <option>Visage / peau</option>
-          <option>Parfum</option>
-          <option>Sommeil</option>
-          <option>Autre</option>
-        </select>
+        <input type="text" id="ctopic" placeholder="Écris ton sujet (ex. acné, jawline, parfum...)" maxlength="60" autocomplete="off" required>
       </div>
       <div class="field">
         <label for="cmsg">Ton message</label>
@@ -1035,7 +1028,8 @@
   document.getElementById('contactForm').addEventListener('submit', async function(e){
     e.preventDefault();
     if(!currentUser) return;
-    const topic = document.getElementById('ctopic').value;
+    const topic = document.getElementById('ctopic').value.trim();
+    if(!topic){ alert('Écris un sujet pour ton message.'); return; }
     const message = document.getElementById('cmsg').value.trim();
     if(!message) return;
     if(await enforceBan(currentUser)) return;
