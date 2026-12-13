@@ -662,7 +662,10 @@
     <div class="confirm" id="mogMsg"></div>
   </div>
 
-  <h3 style="font-family:'Sora',sans-serif;margin-top:26px;">🏆 Classement général</h3>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;">
+    <h3 style="font-family:'Sora',sans-serif;">🏆 Classement général</h3>
+    <button type="button" id="mogRefreshBtn" style="background:var(--violet);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font-size:14px;">🔄 Actualiser</button>
+  </div>
   <p class="block-sub" id="mogVoteInfo">Connecte-toi pour voter.</p>
   <div class="mog-rank" id="mogRankList">
     <p class="block-sub">Chargement du classement…</p>
@@ -1117,6 +1120,15 @@
   if(mogModalClose) mogModalClose.addEventListener('click', ()=>document.getElementById('mogModal').classList.remove('open'));
   const mogModal = document.getElementById('mogModal');
   if(mogModal) mogModal.addEventListener('click', e=>{ if(e.target === mogModal) mogModal.classList.remove('open'); });
+
+  const mogRefreshBtn = document.getElementById('mogRefreshBtn');
+  if(mogRefreshBtn) mogRefreshBtn.addEventListener('click', async ()=>{
+    mogRefreshBtn.disabled = true;
+    mogRefreshBtn.textContent = '⏳ Actualisation…';
+    await loadMogArena();
+    mogRefreshBtn.disabled = false;
+    mogRefreshBtn.textContent = '🔄 Actualiser';
+  });
 
   async function loadMogArena(){
     const list = document.getElementById('mogRankList');
