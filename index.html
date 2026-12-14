@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Looksmax UP</title>
+<meta name="description" content="Looksmax UP : la communauté looksmaxing, le classement Mog Arena, les news de la scène et les conseils pour devenir ta meilleure version.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Looksmax UP">
+<meta property="og:description" content="La communauté looksmaxing : classement Mog Arena, news de la scène, messages et conseils.">
+<meta property="og:url" content="https://looksmaxup.vercel.app/">
+<meta property="og:image" content="https://looksmaxup.vercel.app/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Looksmax UP">
+<meta name="twitter:description" content="La communauté looksmaxing : classement Mog Arena, news de la scène, messages et conseils.">
+<meta name="twitter:image" content="https://looksmaxup.vercel.app/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -321,7 +331,7 @@
   .mog-photos{display:flex;gap:8px;}
   .mog-photos img{width:72px;height:72px;object-fit:cover;border-radius:12px;background:var(--surface-2);}
   .mog-info{flex:1 1 100%;min-width:0;order:4;}
-  .mog-name{font-family:'Sora',sans-serif;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mog-name{font-family:'Sora',sans-serif;font-weight:700;font-size:18px;white-space:normal;overflow-wrap:anywhere;line-height:1.3;}
   .mog-score{font-size:13px;color:var(--text-dim);margin-top:2px;}
   .mog-votes{display:flex;flex-direction:column;gap:8px;margin-left:auto;}
   .mog-vote{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:14px;}
@@ -333,7 +343,7 @@
   .mog-status{border-radius:12px;padding:12px 14px;font-size:14px;margin-top:12px;background:rgba(124,92,255,.12);border:1px solid var(--violet-dim);}
   .mog-preview{display:flex;gap:10px;margin-top:8px;}
   .mog-preview img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:none;}
-  .mog-pending-row{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;}
+  .mog-pending-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;}
   .mog-pending-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;}
   .mog-profile-img{width:120px;height:120px;object-fit:cover;border-radius:16px;border:2px solid var(--violet);cursor:pointer;background:var(--surface-2);}
   .mog-row.top1 .mog-profile-img{border-color:#ffd54a;}
@@ -673,15 +683,15 @@
     <div id="mogApplyForm">
       <div class="field" style="margin-top:14px;">
         <label for="mogPhotoProfile">Photo de profil générale — sans filtre, différente des deux autres (obligatoire)</label>
-        <input type="file" id="mogPhotoProfile" accept="image/*">
+        <input type="file" id="mogPhotoProfile" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif">
       </div>
       <div class="field">
         <label for="mogPhoto1">Photo 1 — sans filtre (obligatoire)</label>
-        <input type="file" id="mogPhoto1" accept="image/*">
+        <input type="file" id="mogPhoto1" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif">
       </div>
       <div class="field">
         <label for="mogPhoto2">Photo 2 — avec ou sans filtre</label>
-        <input type="file" id="mogPhoto2" accept="image/*">
+        <input type="file" id="mogPhoto2" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif">
       </div>
       <div class="mog-preview">
         <img id="mogPreviewProfile" alt="Aperçu photo de profil">
@@ -800,8 +810,33 @@
 
   function escapeHtml(str){
     const d = document.createElement('div');
-    d.textContent = str;
-    return d.innerHTML;
+    d.textContent = str == null ? '' : String(str);
+    return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  // N'accepte que les URL http(s) venant de la base (bloque javascript:, data:, etc.)
+  function safeUrl(url){
+    try{
+      const u = new URL(String(url || '').trim());
+      return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+    }catch(e){ return ''; }
+  }
+  const MEDIA_TYPES = {
+    jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif',
+    mp4:'video/mp4', mov:'video/quicktime', webm:'video/webm'
+  };
+  // Retourne {ext, mime, isVideo} ou lève une erreur claire si le fichier est refusé.
+  function validateMediaFile(file, allowVideo){
+    const ext = (String(file.name || '').split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const mime = MEDIA_TYPES[ext];
+    const isVideo = !!mime && mime.startsWith('video/');
+    if(!mime || (isVideo && !allowVideo)){
+      throw new Error('Format refusé pour « ' + file.name + ' » : formats acceptés ' +
+        (allowVideo ? 'JPG, PNG, WEBP, GIF, MP4, MOV, WEBM.' : 'JPG, PNG, WEBP, GIF (pas de SVG).'));
+    }
+    if(file.type && file.type !== mime && !(ext === 'jpg' && file.type === 'image/jpeg')){
+      throw new Error('Format refusé pour « ' + file.name + ' » : le type du fichier ne correspond pas à son extension.');
+    }
+    return { ext, mime, isVideo };
   }
 
   // ====== SUPABASE CONFIG — À COMPLÉTER ======
@@ -937,17 +972,6 @@
       const rpc = await sb.rpc('is_current_user_banned');
       if(!rpc.error) return rpc.data === true;
     } catch(err){ console.error('Vérification bannissement (fonction) :', err); }
-    try{
-      const byId = await sb.from('banned_users').select('user_id').eq('user_id', user.id).limit(1);
-      if(!byId.error && byId.data && byId.data.length) return true;
-    } catch(err){ console.error('Vérification bannissement (id) :', err); }
-    try{
-      const email = String(user.email || '').trim().toLowerCase();
-      if(email){
-        const byEmail = await sb.from('banned_users').select('email').eq('email', email).limit(1);
-        if(!byEmail.error && byEmail.data && byEmail.data.length) return true;
-      }
-    } catch(err){ console.error('Vérification bannissement (email) :', err); }
     return false;
   }
 
@@ -1171,9 +1195,9 @@
   mogPreview('mogPhoto2', 'mogPreview2');
 
   async function uploadMogPhoto(file, slot){
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const path = currentUser.id + '/' + Date.now() + '-' + slot + '.' + ext;
-    const { error } = await sb.storage.from('mog-photos').upload(path, file, { upsert: true });
+    const checked = validateMediaFile(file, false);
+    const path = currentUser.id + '/' + Date.now() + '-' + slot + '.' + checked.ext;
+    const { error } = await sb.storage.from('mog-photos').upload(path, file, { upsert: true, contentType: checked.mime });
     if(error) throw error;
     return sb.storage.from('mog-photos').getPublicUrl(path).data.publicUrl;
   }
@@ -1193,16 +1217,28 @@
       const photoProfile = await uploadMogPhoto(fp, 0);
       const photo1 = await uploadMogPhoto(f1, 1);
       const photo2 = await uploadMogPhoto(f2, 2);
-      const { error } = await sb.from('mog_candidates').insert({
-        user_id: currentUser.id,
+      const payload = {
         pseudo: currentPseudo() || currentUser.email,
         email: String(currentUser.email || '').trim().toLowerCase(),
         profile_photo_url: photoProfile,
         photo1_url: photo1,
         photo2_url: photo2,
         status: 'pending'
-      });
-      if(error) throw error;
+      };
+      const existing = await sb.from('mog_candidates').select('id, status').eq('user_id', currentUser.id).maybeSingle();
+      if(existing.error) throw existing.error;
+      if(existing.data && existing.data.status !== 'rejected'){
+        throw new Error('Tu as déjà une candidature (' + existing.data.status + ').');
+      }
+      if(existing.data){
+        // Candidature refusée : on met à jour la ligne existante (user_id unique)
+        const upd = await sb.from('mog_candidates').update(payload).eq('id', existing.data.id).select('id');
+        if(upd.error) throw upd.error;
+        if(!upd.data || !upd.data.length) throw new Error('Resoumission refusée par la base de données. Contacte un admin.');
+      } else {
+        const { error } = await sb.from('mog_candidates').insert({ user_id: currentUser.id, ...payload });
+        if(error) throw error;
+      }
       showMogMsg('Candidature envoyée ! Un admin doit la valider avant ton entrée dans le classement.', false);
       loadMogArena();
     } catch(err){
@@ -1242,10 +1278,10 @@
         return;
       }
       sub.textContent = data.length + ' photo(s) / vidéo(s) dans sa galerie.';
-      gallery.innerHTML = data.map(m =>
+      gallery.innerHTML = data.filter(m => safeUrl(m.url)).map(m =>
         '<figure>' + (m.media_type === 'video'
-          ? '<video src="' + escapeHtml(m.url) + '" controls playsinline preload="metadata"></video>'
-          : '<img src="' + escapeHtml(m.url) + '" alt="Photo du profil" loading="lazy">') +
+          ? '<video src="' + escapeHtml(safeUrl(m.url)) + '" controls playsinline preload="metadata"></video>'
+          : '<img src="' + escapeHtml(safeUrl(m.url)) + '" alt="Photo du profil" loading="lazy">') +
         ((isMine || isAdmin()) ? '<button type="button" class="mog-media-del" data-media-del="' + m.id + '">🗑️</button>' : '') +
         '</figure>'
       ).join('');
@@ -1264,8 +1300,10 @@
     mogModalCandidate = c;
     document.getElementById('mogModalName').textContent = c.pseudo || 'Chad';
     document.getElementById('mogModalSub').textContent = 'Score : ' + (Number(c.score) || 0) + (c.nickname ? ' · « ' + c.nickname + ' »' : '');
-    document.getElementById('mogModalPhoto1').src = c.photo1_url;
-    document.getElementById('mogModalPhoto2').src = c.photo2_url;
+    const mp1 = document.getElementById('mogModalPhoto1');
+    const mp2 = document.getElementById('mogModalPhoto2');
+    mp1.src = safeUrl(c.photo1_url); mp1.style.display = safeUrl(c.photo1_url) ? '' : 'none';
+    mp2.src = safeUrl(c.photo2_url); mp2.style.display = safeUrl(c.photo2_url) ? '' : 'none';
     document.getElementById('mogModal').classList.add('open');
     document.getElementById('mogModal').scrollTop = 0;
     loadMogGallery(c);
@@ -1306,12 +1344,12 @@
     const statusLabel = cand.status === 'approved' ? '✅ Dans le classement' : (cand.status === 'pending' ? '⏳ En attente de validation' : '❌ Refusé');
     box.innerHTML =
       '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' +
-      '<img src="' + escapeHtml(cand.profile_photo_url || cand.photo1_url || '') + '" alt="Photo de profil" style="width:110px;height:110px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.6);">' +
+      '<img src="' + escapeHtml(safeUrl(cand.profile_photo_url) || safeUrl(cand.photo1_url) || '/icon-192.png') + '" alt="Photo de profil" style="width:110px;height:110px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.6);">' +
       '<div><div style="font-family:Sora,sans-serif;font-size:24px;font-weight:800;">' + escapeHtml(cand.pseudo || 'Chad') + '</div>' +
       (cand.nickname ? '<div class="mog-nickname">« ' + escapeHtml(cand.nickname) + ' »</div>' : '') +
       '<p class="block-sub" style="margin:6px 0 0;">' + statusLabel + ' · Score : ' + (Number(cand.score) || 0) + '</p></div></div>' +
       '<button type="button" class="mog-add-media" id="mpAddBtn">➕ Ajouter des photos / vidéos (sans limite)</button>' +
-      '<input type="file" id="mpAddInput" accept="image/*,video/*" multiple style="display:none;">' +
+      '<input type="file" id="mpAddInput" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple style="display:none;">' +
       '<p class="block-sub" id="mpStatus" style="text-align:center;margin-top:8px;"></p>' +
       '<h4 style="font-family:Sora,sans-serif;margin:20px 0 4px;">📸 Ma galerie</h4>' +
       '<p class="block-sub" id="mpGallerySub">Chargement…</p>' +
@@ -1326,14 +1364,16 @@
       btn.disabled = true;
       let done = 0;
       for(const file of files){
-        const isVideo = file.type.startsWith('video/');
+        let checked;
+        try{ checked = validateMediaFile(file, true); }
+        catch(err){ status.textContent = '⚠️ ' + err.message; continue; }
+        const isVideo = checked.isVideo;
         const maxSize = isVideo ? 50 * 1024 * 1024 : 15 * 1024 * 1024;
         if(file.size > maxSize){ status.textContent = '⚠️ ' + file.name + ' trop lourd (max ' + (isVideo ? '50' : '15') + ' Mo par fichier).'; continue; }
         status.textContent = '⏳ Envoi ' + (done + 1) + '/' + files.length + '…';
         try{
-          const ext = (file.name.split('.').pop() || (isVideo ? 'mp4' : 'jpg')).toLowerCase();
-          const path = currentUser.id + '/gallery-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-          const up = await sb.storage.from('mog-photos').upload(path, file, { contentType: file.type });
+          const path = currentUser.id + '/gallery-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + checked.ext;
+          const up = await sb.storage.from('mog-photos').upload(path, file, { contentType: checked.mime });
           if(up.error) throw up.error;
           const pub = sb.storage.from('mog-photos').getPublicUrl(path);
           const ins = await sb.from('mog_media').insert({ candidate_id: cand.id, user_id: currentUser.id, url: pub.data.publicUrl, media_type: isVideo ? 'video' : 'photo' });
@@ -1364,10 +1404,10 @@
         return;
       }
       sub.textContent = data.length + ' photo(s) / vidéo(s) dans ta galerie. Elles sont visibles quand on clique sur ton profil dans Mog Arena.';
-      gallery.innerHTML = data.map(m =>
+      gallery.innerHTML = data.filter(m => safeUrl(m.url)).map(m =>
         '<figure>' + (m.media_type === 'video'
-          ? '<video src="' + escapeHtml(m.url) + '" controls playsinline preload="metadata"></video>'
-          : '<img src="' + escapeHtml(m.url) + '" alt="Photo du profil" loading="lazy">') +
+          ? '<video src="' + escapeHtml(safeUrl(m.url)) + '" controls playsinline preload="metadata"></video>'
+          : '<img src="' + escapeHtml(safeUrl(m.url)) + '" alt="Photo du profil" loading="lazy">') +
         '<button type="button" class="mog-media-del" data-mp-del="' + m.id + '">🗑️</button></figure>'
       ).join('');
       gallery.querySelectorAll('[data-mp-del]').forEach(b => b.addEventListener('click', async ()=>{
@@ -1481,7 +1521,7 @@
         ctx.strokeStyle = top ? '#f5b301' : '#4a3a8c';
         ctx.lineWidth = top ? 3 : 2; ctx.stroke();
         const px = 70, py = y + 14, ps = h - 28;
-        const photo = await loadImgCors(c.profile_photo_url || c.photo1_url);
+        const photo = await loadImgCors(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url));
         ctx.save();
         roundRectPath(ctx, px, py, ps, ps, 14); ctx.clip();
         if(photo){
@@ -1503,12 +1543,19 @@
           : (days ? '👑 a régné ' + days + (days > 1 ? ' jours' : ' jour') : (c.nickname ? '« ' + c.nickname + ' »' : ''));
         ctx.textAlign = 'left';
         ctx.fillStyle = '#fff';
-        ctx.font = '700 ' + (top ? 28 : 26) + 'px "Proxima Nova", Inter, Sora, sans-serif';
-        ctx.fillText(c.pseudo || 'Chad', px + ps + 24, sub ? y + (top ? 38 : h/2 - 15) : y + h/2);
+        const textX = px + ps + 24;
+        const textMaxW = (W - 118) - textX;
+        let pseudoSize = top ? 28 : 26;
+        ctx.font = '700 ' + pseudoSize + 'px "Proxima Nova", Inter, Sora, sans-serif';
+        while(pseudoSize > 15 && ctx.measureText(c.pseudo || 'Chad').width > textMaxW){
+          pseudoSize -= 1;
+          ctx.font = '700 ' + pseudoSize + 'px "Proxima Nova", Inter, Sora, sans-serif';
+        }
+        ctx.fillText(c.pseudo || 'Chad', textX, sub ? y + (top ? 38 : h/2 - 15) : y + h/2, textMaxW);
         if(sub){
           ctx.font = '400 20px Inter, sans-serif';
           ctx.fillStyle = top ? '#ffd25a' : '#a091c8';
-          ctx.fillText(sub, px + ps + 24, y + h - 34);
+          ctx.fillText(sub, textX, y + h - 34, textMaxW);
         }
         ctx.textAlign = 'center';
         ctx.font = '700 27px Sora, Inter, sans-serif';
@@ -1593,9 +1640,9 @@
           const st = mine.data[0].status;
           myStatus.style.display = 'block';
           myStatus.textContent = st === 'approved' ? '✅ Tu es dans le classement. Bonne chance, Chad.'
-            : st === 'rejected' ? '❌ Ta candidature a été refusée par un admin.'
+            : st === 'rejected' ? '❌ Ta candidature a été refusée par un admin. Tu peux resoumettre avec de nouvelles photos ci-dessous.'
             : '⏳ Ta candidature est en attente de validation par un admin.';
-          if(applyForm) applyForm.style.display = 'none';
+          if(applyForm) applyForm.style.display = st === 'rejected' ? '' : 'none';
         } else {
           myStatus.style.display = 'none';
           if(applyForm) applyForm.style.display = '';
@@ -1637,7 +1684,7 @@
         const isMe = currentUser && c.user_id === currentUser.id;
         row.innerHTML =
           '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
-          '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Photo de profil">' +
+          '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo de profil">' +
            '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0), false, i === 0) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
           (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + (Number(c.score) || 0) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
           '<div class="mog-votes">' +
@@ -1669,18 +1716,24 @@
     if(!data || !data.length){ box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Inscriptions Mog Arena à valider</h3><p class="block-sub">Aucune candidature en attente pour le moment. Quand quelqu’un s’inscrit à la Mog Arena, il apparaîtra ici avec ses 3 photos et les boutons Valider / Refuser.</p>'; return; }
     box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Inscriptions Mog Arena à valider (' + data.length + ')</h3>' +
       data.map(c =>
-        '<div class="mog-pending-row"><img src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Profil" style="border-radius:50%;"><img src="' + escapeHtml(c.photo1_url) + '" alt="Photo 1"><img src="' + escapeHtml(c.photo2_url) + '" alt="Photo 2">' +
+        '<div class="mog-pending-row"><img src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Profil" style="border-radius:50%;"><img src="' + escapeHtml(safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo 1"><img src="' + escapeHtml(safeUrl(c.photo2_url) || '/icon-192.png') + '" alt="Photo 2">' +
         '<div style="flex:1;min-width:0;"><b>' + escapeHtml(c.pseudo || '') + '</b><small style="display:block;color:var(--text-dim);">Candidature du ' + escapeHtml(new Date(c.created_at).toLocaleDateString('fr-FR')) + '</small></div>' +
         '<button type="button" class="mog-vote up" data-mog-approve="' + c.id + '">✅ Valider</button>' +
         '<button type="button" class="mog-vote down" data-mog-reject="' + c.id + '">❌ Refuser</button></div>'
       ).join('');
     box.querySelectorAll('[data-mog-approve]').forEach(b => b.addEventListener('click', async ()=>{
-      await sb.from('mog_candidates').update({ status: 'approved' }).eq('id', Number(b.dataset.mogApprove));
+      b.disabled = true;
+      const { data: upd, error } = await sb.from('mog_candidates').update({ status: 'approved' }).eq('id', Number(b.dataset.mogApprove)).select('id');
+      if(error) alert('Erreur lors de la validation : ' + error.message);
+      else if(!upd || !upd.length) alert('Validation non enregistrée : la base a refusé la modification (droits admin ?).');
       loadMogPending();
     }));
     box.querySelectorAll('[data-mog-reject]').forEach(b => b.addEventListener('click', async ()=>{
       if(!confirm('Refuser cette candidature ?')) return;
-      await sb.from('mog_candidates').update({ status: 'rejected' }).eq('id', Number(b.dataset.mogReject));
+      b.disabled = true;
+      const { data: upd, error } = await sb.from('mog_candidates').update({ status: 'rejected' }).eq('id', Number(b.dataset.mogReject)).select('id');
+      if(error) alert('Erreur lors du refus : ' + error.message);
+      else if(!upd || !upd.length) alert('Refus non enregistré : la base a refusé la modification (droits admin ?).');
       loadMogPending();
     }));
   }
@@ -1708,15 +1761,17 @@
       list.innerHTML = '<p class="block-sub">Aucune news pour le moment. Reviens bientôt 📰</p>';
       return;
     }
-    list.innerHTML = data.map(a =>
-      '<article class="actus-card">' +
-      (a.image_url ? '<img src="' + escapeHtml(hqImage(a.image_url, a.title)) + '" alt=""' + ((a.title||'').toLowerCase().includes('bitcoin') ? ' style="object-position:center 18%"' : '') + '>' : '') +
+    list.innerHTML = data.map(a => {
+      const imgUrl = safeUrl(hqImage(a.image_url, a.title));
+      const srcUrl = safeUrl(a.source_url);
+      return '<article class="actus-card">' +
+      (imgUrl ? '<img src="' + escapeHtml(imgUrl) + '" alt=""' + ((a.title||'').toLowerCase().includes('bitcoin') ? ' style="object-position:center 18%"' : '') + '>' : '') +
       '<div class="actus-date">' + escapeHtml(new Date(a.created_at).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })) + '</div>' +
       '<div class="actus-title">' + escapeHtml(a.title || '') + '</div>' +
       '<div class="actus-body">' + escapeHtml(a.body || '') + '</div>' +
-      (a.source_url ? '<a class="actus-source" href="' + escapeHtml(a.source_url) + '" target="_blank" rel="noopener">Voir la source →</a>' : '') +
-      '</article>'
-    ).join('');
+      (srcUrl ? '<a class="actus-source" href="' + escapeHtml(srcUrl) + '" target="_blank" rel="noopener">Voir la source →</a>' : '') +
+      '</article>';
+    }).join('');
   }
 
   async function loadMogScores(){
@@ -1741,7 +1796,7 @@
     box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Votes Mog Arena (admin)</h3>' +
       '<p class="block-sub">Augmente ou baisse les votes/score d’un profil, et donne-lui un surnom (affiché en petit sous son pseudo dans Mog Arena).</p>' +
       data.map((c, i) =>
-        '<div class="mog-pending-row" style="flex-wrap:wrap;"><img src="' + escapeHtml(c.profile_photo_url || '') + '" alt="">' +
+        '<div class="mog-pending-row" style="flex-wrap:wrap;"><img src="' + escapeHtml(safeUrl(c.profile_photo_url) || '/icon-192.png') + '" alt="">' +
         '<div style="flex:1;min-width:0;"><b>#' + (i+1) + ' ' + escapeHtml(c.pseudo || '') + '</b>' +
         '<small style="display:block;color:var(--text-dim);">Score : ' + (Number(c.score) || 0) + '</small></div>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="10">+10</button>' +
@@ -1758,9 +1813,10 @@
       const cand = data.find(x => x.id === id);
       if(!cand) return;
       b.disabled = true;
-      const { error } = await sb.from('mog_candidates')
-        .update({ score: (Number(cand.score) || 0) + delta }).eq('id', id);
+      const { data: upd, error } = await sb.from('mog_candidates')
+        .update({ score: (Number(cand.score) || 0) + delta }).eq('id', id).select('id');
       if(error) alert('Erreur : ' + error.message);
+      else if(!upd || !upd.length) alert('Score non enregistré : la base a refusé la modification (droits admin ?).');
       loadMogScores();
     }));
     box.querySelectorAll('[data-nickname-save]').forEach(b => b.addEventListener('click', async ()=>{
@@ -1768,9 +1824,10 @@
       const input = box.querySelector('[data-nickname-input="' + id + '"]');
       const nickname = input ? input.value.trim() : '';
       b.disabled = true;
-      const { error } = await sb.from('mog_candidates')
-        .update({ nickname: nickname || null }).eq('id', id);
+      const { data: upd, error } = await sb.from('mog_candidates')
+        .update({ nickname: nickname || null }).eq('id', id).select('id');
       if(error) alert('Erreur : ' + error.message + '\nAs-tu lancé le SQL surnom dans Supabase ?');
+      else if(!upd || !upd.length) alert('Surnom non enregistré : la base a refusé la modification (droits admin ?).');
       else alert('Surnom enregistré ✅');
       loadMogScores();
     }));
@@ -1952,6 +2009,7 @@
   function renderPostItem(post, replies){
     const item = document.createElement('div');
     item.className = 'rank-item';
+    item.dataset.postId = post.id;
     item.style.flexDirection = 'column';
     item.style.alignItems = 'stretch';
 
@@ -2164,9 +2222,10 @@
   const btn = document.getElementById('installAppBtn');
   const wrap = document.getElementById('installWrap');
   const closeBtn = document.getElementById('installCloseBtn');
-  const dismissedAt = Number(localStorage.getItem('lmup_install_dismissed') || 0);
+  let dismissedAt = 0;
+  try{ dismissedAt = Number(localStorage.getItem('lmup_install_dismissed') || 0); }catch(e){}
   const recentlyDismissed = Date.now() - dismissedAt < 7*24*60*60*1000;
-  closeBtn.addEventListener('click', () => { wrap.style.display='none'; localStorage.setItem('lmup_install_dismissed', String(Date.now())); });
+  closeBtn.addEventListener('click', () => { wrap.style.display='none'; try{ localStorage.setItem('lmup_install_dismissed', String(Date.now())); }catch(e){} });
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   let deferred = null;
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -2201,7 +2260,7 @@
 .lm-filter{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .lm-filter button{background:rgba(124,77,255,.18);border:1px solid rgba(157,123,255,.6);color:#fff;border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:700}
 .lm-comment{margin-top:10px;display:flex;gap:8px}
-.lm-comment input{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(157,123,255,.5);border-radius:12px;color:#fff;padding:10px}
+.lm-comment input{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(157,123,255,.5);border-radius:12px;color:#fff;padding:10px}
 .lm-comment button{background:#7c4dff;border:0;color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer}
 </style>
 <script>
@@ -2245,7 +2304,7 @@
     try{
       const r=await sb.from('mog_candidates').select('pseudo,score,profile_photo_url').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
       if(r.data&&r.data.length){const t=r.data[0];
-        document.getElementById('lmTop1').innerHTML='<img src="'+escapeHtml(t.profile_photo_url||'')+'" style="width:64px;height:64px;object-fit:cover;border-radius:14px;vertical-align:middle;margin-right:12px;border:2px solid #ffc107;"> <b style="font-size:22px;color:#ffd54f;">'+escapeHtml(t.pseudo)+'</b> · Score '+t.score;
+        document.getElementById('lmTop1').innerHTML='<img src="'+escapeHtml(safeUrl(t.profile_photo_url)||'/icon-192.png')+'" style="width:64px;height:64px;object-fit:cover;border-radius:14px;vertical-align:middle;margin-right:12px;border:2px solid #ffc107;"> <b style="font-size:22px;color:#ffd54f;">'+escapeHtml(t.pseudo)+'</b> · Score '+t.score;
         document.getElementById('lmCount').textContent='👑 '+r.data.length+' membres dans l\'arène';}
       const n=await sb.from('actus').select('title').order('created_at',{ascending:false}).limit(3);
       if(n.data)document.getElementById('lmNews').innerHTML=n.data.map(function(a){return '<p style="margin:8px 0;font-weight:700;">'+escapeHtml(a.title)+'</p>';}).join('');
@@ -2258,10 +2317,10 @@
       let snap={};try{snap=JSON.parse(localStorage.getItem('lmup_rank_snap')||'{}');}catch(e){}
       const today=new Date().toISOString().slice(0,10);const current={};
       rows.forEach(function(row,i){
-        const pseudo=(row.querySelector('.mog-pseudo')||{}).textContent||('row'+i);
+        const nameEl=row.querySelector('.mog-name');const pseudo=(nameEl&&nameEl.childNodes[0]?nameEl.childNodes[0].textContent.trim():'')||('row'+i);
         current[pseudo]=i+1;
         if(row.hasAttribute('data-lm')||i===0)return;row.setAttribute('data-lm','1');
-        const info=row.querySelector('.mog-pseudo')||row.querySelector('.mog-info');
+        const info=row.querySelector('.mog-info')||nameEl;
         if(info&&snap.date&&snap.date!==today&&snap.ranks&&snap.ranks[pseudo]){
           const diff=snap.ranks[pseudo]-(i+1);if(diff!==0){const s=document.createElement('span');s.className='lm-prog '+(diff>0?'lm-up':'lm-down');s.textContent=diff>0?'📈 +'+diff:'📉 '+diff;info.appendChild(s);}
         }
@@ -2269,8 +2328,11 @@
       if(snap.date!==today){try{localStorage.setItem('lmup_rank_snap',JSON.stringify({date:today,ranks:current}));}catch(e){}}
     }
     const list=document.getElementById('mogRankList');
+    const duelSig=rows.length>2?[1,2].map(function(k){const n=rows[k].querySelector('.mog-name');return n&&n.childNodes[0]?n.childNodes[0].textContent.trim():'';}).join('|'):'';
+    const oldDuel=document.getElementById('lmDuel');
+    if(oldDuel&&oldDuel.dataset.sig!==duelSig)oldDuel.remove();
     if(list&&list.children.length>2&&!document.getElementById('lmDuel')){
-      const duel=document.createElement('div');duel.className='lm-card lm-gold';duel.id='lmDuel';duel.style.cursor='default';
+      const duel=document.createElement('div');duel.className='lm-card lm-gold';duel.id='lmDuel';duel.dataset.sig=duelSig;duel.style.cursor='default';
       duel.innerHTML='<div class="lm-title" style="text-align:center;">⚔️ DUEL DU JOUR</div><p class="block-sub" id="lmDuelText" style="text-align:center;">Qui mog qui ? Vote pour ton préféré !</p><div id="lmDuelGrid" style="display:flex;gap:8px;align-items:stretch;justify-content:center;margin-top:12px;width:100%;box-sizing:border-box;"></div>';
       list.after(duel);
       (async function(){
@@ -2282,7 +2344,7 @@
             if(idx===2){const vs=document.createElement('div');vs.textContent='VS';vs.style.cssText='align-self:center;font-family:Sora,sans-serif;font-weight:800;font-size:24px;color:#ffd54f;text-shadow:0 0 14px rgba(255,193,7,.7);';grid.appendChild(vs);}
             const card=document.createElement('div');
             card.style.cssText='flex:1 1 0;min-width:0;max-width:240px;box-sizing:border-box;overflow:hidden;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:10px;text-align:center;box-shadow:0 0 24px rgba(124,77,255,.25);';
-            card.innerHTML='<img src="'+escapeHtml(c.profile_photo_url||'')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
+            card.innerHTML='<img src="'+escapeHtml(safeUrl(c.profile_photo_url)||'/icon-192.png')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
               "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:13px;margin-top:7px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;'>#"+rank+' '+escapeHtml(c.pseudo)+'</div>' +
               (c.nickname?'<div class="mog-nickname">« '+escapeHtml(c.nickname)+' »</div>':'') +
               "<p class='block-sub' style='margin:3px 0 8px;font-size:14px;'>Score : "+c.score+'</p>';
@@ -2290,7 +2352,7 @@
             b.style.cssText='background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:8px 10px;font-weight:800;cursor:pointer;width:100%;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
             b.addEventListener('click',async function(){
               if(!currentUser){alert('Connecte-toi pour voter au duel.');return;}
-              try{const ins=await sb.from('duel_votes').insert({user_id:currentUser.id,choice_rank:rank,vote_date:new Date().toISOString().slice(0,10)});if(ins.error)throw ins.error;
+              try{const ins=await sb.from('duel_votes').insert({user_id:currentUser.id,choice_rank:rank,vote_date:new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});if(ins.error)throw ins.error;
                 document.getElementById('lmDuelText').textContent='✅ Vote enregistré pour '+c.pseudo+' !';}
               catch(err){document.getElementById('lmDuelText').textContent='⚠️ Duel bientôt disponible ou déjà voté aujourd\'hui.';}
             });
@@ -2315,7 +2377,7 @@
     new MutationObserver(function(){
       document.querySelectorAll('.actus-card:not([data-lm])').forEach(async function(card,idx){
         card.setAttribute('data-lm','1');
-        const title=(card.querySelector('h3')||{}).textContent||('news'+idx);
+        const title=((card.querySelector('.actus-title')||{}).textContent||'').trim()||('news'+idx);
         card.appendChild(await reactionBar('news',title,['🔥','😱','🗿']));
         const box=document.createElement('div');
         box.innerHTML='<p class="block-sub" style="margin-top:12px;">💬 <b>Commentaires</b></p><div class="lm-comments"></div>';
@@ -2342,10 +2404,9 @@
   }
   // MESSAGES : réactions
   new MutationObserver(function(){
-    document.querySelectorAll('.post-card:not([data-lm])').forEach(async function(card,idx){
+    document.querySelectorAll('.rank-item[data-post-id]:not([data-lm])').forEach(async function(card){
       card.setAttribute('data-lm','1');
-      const key=(card.textContent||'').slice(0,80)+idx;
-      card.appendChild(await reactionBar('post',key,['🔥','🗿','👑']));
+      card.appendChild(await reactionBar('post',card.dataset.postId,['🔥','🗿','👑']));
     });
   }).observe(document.body,{childList:true,subtree:true});
   // PROFIL : stats
@@ -2353,13 +2414,22 @@
   if(profil){const stats=document.createElement('div');stats.className='lm-card';
     stats.innerHTML='<div class="lm-title">📊 Tes stats</div><p class="block-sub" id="lmStats">Connecte-toi pour voir tes stats Mog Arena.</p>';
     profil.querySelector('section').appendChild(stats);
-    setInterval(async function(){
-      if(!currentUser)return;
-      try{const r=await sb.from('mog_candidates').select('id,pseudo,score,status').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
-        if(r.data){const i=r.data.findIndex(function(c){return c.pseudo&&currentUser.user_metadata&&(c.pseudo===currentUser.user_metadata.tiktok_pseudo);});
-          const me=r.data[i];if(me)document.getElementById('lmStats').innerHTML='Classement actuel : <b>#'+(i+1)+'</b> · Score : <b>'+me.score+'</b>';}
-      }catch(e){}
-    },4000);
+    let statsLoading=false;
+    async function loadStats(){
+      const el=document.getElementById('lmStats');if(!el)return;
+      if(!currentUser){el.textContent='Connecte-toi pour voir tes stats Mog Arena.';return;}
+      if(statsLoading)return;statsLoading=true;
+      try{const r=await sb.from('mog_candidates').select('id,user_id,pseudo,score,status').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
+        if(r.error)throw r.error;
+        const i=(r.data||[]).findIndex(function(c){return c.user_id===currentUser.id;});
+        if(i>=0)el.innerHTML='Classement actuel : <b>#'+(i+1)+'</b> · Score : <b>'+r.data[i].score+'</b>';
+        else el.textContent='Tu n\'es pas encore dans le classement Mog Arena.';
+      }catch(e){el.textContent='Stats indisponibles pour le moment.';}
+      finally{statsLoading=false;}
+    }
+    new MutationObserver(function(){if(profil.classList.contains('active'))loadStats();})
+      .observe(profil,{attributes:true,attributeFilter:['class']});
+    if(profil.classList.contains('active'))loadStats();
   }
   // DIAGNOSTIC détaillé
   const diag=document.getElementById('page-diagnostic');
