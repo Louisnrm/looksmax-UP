@@ -674,7 +674,7 @@
     <div class="mog-crown">👑</div>
     <div class="block-tag">Mog Arena</div>
     <div class="block-title">Le classement des Chads</div>
-    <p class="block-sub">La communauté vote. Le classement évolue.<br>1 vote pour faire monter + 1 vote pour faire baisser, toutes les 3 heures.</p>
+    <p class="block-sub">La communauté vote. Le classement évolue.<br>1 vote pour faire monter (+0,2 point) + 1 vote pour faire baisser (−0,2 point), toutes les 3 heures. Les scores sont décimaux : on monte progressivement, place par place.</p>
   </div>
 
   <div class="mog-card" id="mogApplyBox">
@@ -820,6 +820,15 @@
       return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
     }catch(e){ return ''; }
   }
+  // Score Mog Arena décimal : vote = ±0,2, micro-décalages initiaux en centièmes.
+  // Affiche 2 décimales si les centièmes sont non nuls (5,24), sinon 1 décimale (5,2 / 5,0),
+  // virgule française, pour ne jamais recréer d'égalité visuelle entre deux scores différents.
+  function formatScore(score){
+    const v = Math.round((Number(score) || 0) * 100) / 100;
+    const hundredths = Math.round(Math.abs(v) * 100) % 10;
+    return v.toFixed(hundredths ? 2 : 1).replace('.', ',');
+  }
+  window.formatScore = formatScore;
   const MEDIA_TYPES = {
     jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif',
     mp4:'video/mp4', mov:'video/quicktime', webm:'video/webm'
@@ -1299,7 +1308,7 @@
   function openMogProfile(c){
     mogModalCandidate = c;
     document.getElementById('mogModalName').textContent = c.pseudo || 'Chad';
-    document.getElementById('mogModalSub').textContent = 'Score : ' + (Number(c.score) || 0) + (c.nickname ? ' · « ' + c.nickname + ' »' : '');
+    document.getElementById('mogModalSub').textContent = 'Score : ' + formatScore(c.score) + (c.nickname ? ' · « ' + c.nickname + ' »' : '');
     const mp1 = document.getElementById('mogModalPhoto1');
     const mp2 = document.getElementById('mogModalPhoto2');
     mp1.src = safeUrl(c.photo1_url); mp1.style.display = safeUrl(c.photo1_url) ? '' : 'none';
@@ -1347,7 +1356,7 @@
       '<img src="' + escapeHtml(safeUrl(cand.profile_photo_url) || safeUrl(cand.photo1_url) || '/icon-192.png') + '" alt="Photo de profil" style="width:110px;height:110px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.6);">' +
       '<div><div style="font-family:Sora,sans-serif;font-size:24px;font-weight:800;">' + escapeHtml(cand.pseudo || 'Chad') + '</div>' +
       (cand.nickname ? '<div class="mog-nickname">« ' + escapeHtml(cand.nickname) + ' »</div>' : '') +
-      '<p class="block-sub" style="margin:6px 0 0;">' + statusLabel + ' · Score : ' + (Number(cand.score) || 0) + '</p></div></div>' +
+      '<p class="block-sub" style="margin:6px 0 0;">' + statusLabel + ' · Score : ' + formatScore(cand.score) + '</p></div></div>' +
       '<button type="button" class="mog-add-media" id="mpAddBtn">➕ Ajouter des photos / vidéos (sans limite)</button>' +
       '<input type="file" id="mpAddInput" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple style="display:none;">' +
       '<p class="block-sub" id="mpStatus" style="text-align:center;margin-top:8px;"></p>' +
@@ -1538,9 +1547,10 @@
         roundRectPath(ctx, px, py, ps, ps, 14);
         ctx.strokeStyle = top ? '#ffe27a' : '#785fc8'; ctx.lineWidth = 2; ctx.stroke();
         const days = reignDays[c.id] || (top ? 1 : 0);
-        const sub = top
+        const subBase = top
           ? 'TRUE CHAD · 👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne'
           : (days ? '👑 a régné ' + days + (days > 1 ? ' jours' : ' jour') : (c.nickname ? '« ' + c.nickname + ' »' : ''));
+        const sub = (subBase ? subBase + ' · ' : '') + 'Score ' + formatScore(c.score);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#fff';
         const textX = px + ps + 24;
@@ -1651,7 +1661,7 @@
       const upUsed = mogTodayVotes.some(v => v.direction === 'up');
       const downUsed = mogTodayVotes.some(v => v.direction === 'down');
       if(voteInfo) voteInfo.textContent = !currentUser
-        ? 'Connecte-toi pour voter : 1 vote monter + 1 vote baisser toutes les 3 heures.'
+        ? 'Connecte-toi pour voter : 1 vote monter (+0,2) + 1 vote baisser (−0,2) toutes les 3 heures.'
         : 'Tes votes (recharge toutes les 3h) : monter ' + (upUsed ? 'utilisé ✅' : 'disponible ▲') + ' · baisser ' + (downUsed ? 'utilisé ✅' : 'disponible ▼');
 
       let { data, error } = await sb.from('mog_candidates')
@@ -1686,7 +1696,7 @@
           '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
           '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo de profil">' +
            '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0), false, i === 0) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
-          (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + (Number(c.score) || 0) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
+          (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + formatScore(c.score) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
           '<div class="mog-votes">' +
           '<button type="button" class="mog-vote up' + (myUp ? ' used-up' : '') + '" data-mog-up="' + c.id + '"' + ((upUsed || isMe) ? ' disabled' : '') + '>▲ Monter</button>' +
           '<button type="button" class="mog-vote down' + (myDown ? ' used-down' : '') + '" data-mog-down="' + c.id + '"' + ((downUsed || isMe) ? ' disabled' : '') + '>▼ Baisser</button>' +
@@ -1778,14 +1788,16 @@
     const box = document.getElementById('adminMogScores');
     if(!box || !isAdmin()){ if(box) box.innerHTML = ''; return; }
     let { data, error } = await sb.from('mog_candidates')
-      .select('id, pseudo, nickname, profile_photo_url, score')
+      .select('id, pseudo, nickname, profile_photo_url, score, approved_at')
       .eq('status', 'approved')
-      .order('score', { ascending: false });
+      .order('score', { ascending: false })
+      .order('approved_at', { ascending: true });
     if(error && /nickname/.test(error.message || '')){
       const retry = await sb.from('mog_candidates')
-        .select('id, pseudo, profile_photo_url, score')
+        .select('id, pseudo, profile_photo_url, score, approved_at')
         .eq('status', 'approved')
-        .order('score', { ascending: false });
+        .order('score', { ascending: false })
+        .order('approved_at', { ascending: true });
       data = retry.data; error = retry.error;
     }
     if(error){ box.innerHTML = ''; return; }
@@ -1798,7 +1810,7 @@
       data.map((c, i) =>
         '<div class="mog-pending-row" style="flex-wrap:wrap;"><img src="' + escapeHtml(safeUrl(c.profile_photo_url) || '/icon-192.png') + '" alt="">' +
         '<div style="flex:1;min-width:0;"><b>#' + (i+1) + ' ' + escapeHtml(c.pseudo || '') + '</b>' +
-        '<small style="display:block;color:var(--text-dim);">Score : ' + (Number(c.score) || 0) + '</small></div>' +
+        '<small style="display:block;color:var(--text-dim);">Score : ' + formatScore(c.score) + '</small></div>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="10">+10</button>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="1">+1</button>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-1">−1</button>' +
@@ -1814,7 +1826,7 @@
       if(!cand) return;
       b.disabled = true;
       const { data: upd, error } = await sb.from('mog_candidates')
-        .update({ score: (Number(cand.score) || 0) + delta }).eq('id', id).select('id');
+        .update({ score: Math.round(((Number(cand.score) || 0) + delta) * 100) / 100 }).eq('id', id).select('id');
       if(error) alert('Erreur : ' + error.message);
       else if(!upd || !upd.length) alert('Score non enregistré : la base a refusé la modification (droits admin ?).');
       loadMogScores();
@@ -2304,7 +2316,7 @@
     try{
       const r=await sb.from('mog_candidates').select('pseudo,score,profile_photo_url').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
       if(r.data&&r.data.length){const t=r.data[0];
-        document.getElementById('lmTop1').innerHTML='<img src="'+escapeHtml(safeUrl(t.profile_photo_url)||'/icon-192.png')+'" style="width:64px;height:64px;object-fit:cover;border-radius:14px;vertical-align:middle;margin-right:12px;border:2px solid #ffc107;"> <b style="font-size:22px;color:#ffd54f;">'+escapeHtml(t.pseudo)+'</b> · Score '+t.score;
+        document.getElementById('lmTop1').innerHTML='<img src="'+escapeHtml(safeUrl(t.profile_photo_url)||'/icon-192.png')+'" style="width:64px;height:64px;object-fit:cover;border-radius:14px;vertical-align:middle;margin-right:12px;border:2px solid #ffc107;"> <b style="font-size:22px;color:#ffd54f;">'+escapeHtml(t.pseudo)+'</b> · Score '+(window.formatScore?window.formatScore(t.score):t.score);
         document.getElementById('lmCount').textContent='👑 '+r.data.length+' membres dans l\'arène';}
       const n=await sb.from('actus').select('title').order('created_at',{ascending:false}).limit(3);
       if(n.data)document.getElementById('lmNews').innerHTML=n.data.map(function(a){return '<p style="margin:8px 0;font-weight:700;">'+escapeHtml(a.title)+'</p>';}).join('');
@@ -2350,7 +2362,7 @@
             card.innerHTML='<img src="'+escapeHtml(safeUrl(c.profile_photo_url)||'/icon-192.png')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
               "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:13px;margin-top:7px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;'>"+(realRank?'#'+realRank+' ':'')+escapeHtml(c.pseudo)+'</div>' +
               (c.nickname?'<div class="mog-nickname">« '+escapeHtml(c.nickname)+' »</div>':'') +
-              "<p class='block-sub' style='margin:3px 0 8px;font-size:14px;'>Score : "+c.score+'</p>';
+              "<p class='block-sub' style='margin:3px 0 8px;font-size:14px;'>Score : "+(window.formatScore?window.formatScore(c.score):c.score)+'</p>';
             const b=document.createElement('button');b.textContent='⚔️ Voter';
             b.style.cssText='background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:8px 10px;font-weight:800;cursor:pointer;width:100%;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
             b.addEventListener('click',async function(){
@@ -2457,7 +2469,7 @@
       try{const r=await sb.from('mog_candidates').select('id,user_id,pseudo,score,status').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
         if(r.error)throw r.error;
         const i=(r.data||[]).findIndex(function(c){return c.user_id===currentUser.id;});
-        if(i>=0)el.innerHTML='Classement actuel : <b>#'+(i+1)+'</b> · Score : <b>'+r.data[i].score+'</b>';
+        if(i>=0)el.innerHTML='Classement actuel : <b>#'+(i+1)+'</b> · Score : <b>'+(window.formatScore?window.formatScore(r.data[i].score):r.data[i].score)+'</b>';
         else el.textContent='Tu n\'es pas encore dans le classement Mog Arena.';
       }catch(e){el.textContent='Stats indisponibles pour le moment.';}
       finally{statsLoading=false;}
