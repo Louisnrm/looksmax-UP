@@ -696,13 +696,29 @@
 
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;">
     <h3 style="font-family:'Sora',sans-serif;">🏆 Classement général</h3>
-    <button type="button" id="mogRefreshBtn" style="background:var(--violet);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font-size:14px;">🔄 Actualiser</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+      <button type="button" id="mogShareBtn" style="background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font-size:14px;">📲 Partager le classement</button>
+      <button type="button" id="mogRefreshBtn" style="background:var(--violet);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font-size:14px;">🔄 Actualiser</button>
+    </div>
   </div>
   <p class="block-sub" id="mogVoteInfo">Connecte-toi pour voter.</p>
   <div class="mog-rank" id="mogRankList">
     <p class="block-sub">Chargement du classement…</p>
   </div>
 </section>
+</div>
+
+<div class="mog-modal" id="mogShareModal">
+  <div class="mog-modal-card" style="text-align:center;">
+    <button type="button" class="mog-modal-close" id="mogShareClose">✕ Fermer</button>
+    <h3>📲 Carte du classement</h3>
+    <p class="mog-modal-sub">Prête pour ta story TikTok / Insta.</p>
+    <img id="mogShareImg" alt="Carte du classement Mog Arena" style="width:min(100%,340px);border-radius:18px;display:block;margin:12px auto;">
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button type="button" id="mogShareNativeBtn" style="background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:12px 22px;font-weight:800;cursor:pointer;">📤 Partager</button>
+      <button type="button" id="mogShareDownloadBtn" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(157,123,255,.5);border-radius:999px;padding:12px 22px;font-weight:800;cursor:pointer;">⬇️ Télécharger</button>
+    </div>
+  </div>
 </div>
 
 <div class="mog-modal" id="mogModal">
@@ -1281,6 +1297,192 @@
   if(mogModalClose) mogModalClose.addEventListener('click', ()=>document.getElementById('mogModal').classList.remove('open'));
   const mogModal = document.getElementById('mogModal');
   if(mogModal) mogModal.addEventListener('click', e=>{ if(e.target === mogModal) mogModal.classList.remove('open'); });
+
+  let mogShareBlob = null;
+  function roundRectPath(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function loadImgCors(src){
+    return new Promise(resolve=>{
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = ()=>resolve(img);
+      img.onerror = ()=>resolve(null);
+      img.src = src;
+    });
+  }
+  async function makeQrDataUrl(text){
+    try{
+      if(!window.QRCode){
+        await new Promise((resolve, reject)=>{
+          const sc = document.createElement('script');
+          sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+          sc.onload = resolve; sc.onerror = reject;
+          document.head.appendChild(sc);
+        });
+      }
+      const holder = document.createElement('div');
+      holder.style.position = 'fixed'; holder.style.left = '-9999px';
+      document.body.appendChild(holder);
+      new window.QRCode(holder, { text, width: 320, height: 320, correctLevel: window.QRCode.CorrectLevel.M });
+      await new Promise(r=>setTimeout(r, 60));
+      const canvas = holder.querySelector('canvas');
+      const img = holder.querySelector('img');
+      const url = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+      holder.remove();
+      return url;
+    }catch(e){ return null; }
+  }
+  async function generateShareCard(){
+    const btn = document.getElementById('mogShareBtn');
+    btn.disabled = true; btn.textContent = '⏳ Génération…';
+    try{
+      let { data, error } = await sb.from('mog_candidates')
+        .select('id, user_id, pseudo, nickname, profile_photo_url, photo1_url, score, approved_at')
+        .eq('status', 'approved')
+        .order('score', { ascending: false })
+        .order('approved_at', { ascending: true })
+        .limit(5);
+      if(error && /nickname/.test(error.message || '')){
+        const retry = await sb.from('mog_candidates')
+          .select('id, user_id, pseudo, profile_photo_url, photo1_url, score, approved_at')
+          .eq('status', 'approved')
+          .order('score', { ascending: false })
+          .order('approved_at', { ascending: true })
+          .limit(5);
+        data = retry.data; error = retry.error;
+      }
+      if(error) throw error;
+      if(!data || !data.length){ alert('Le classement est vide pour le moment.'); return; }
+      const reignRows = await refreshMogReigns();
+      const reignDays = reignRows ? reignDaysFromRows(reignRows, r => r.candidate_id) : {};
+      const W = 720, H = 1280;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0d0a1a'; ctx.fillRect(0, 0, W, H);
+      const glow = ctx.createRadialGradient(W/2, 20, 40, W/2, 20, 460);
+      glow.addColorStop(0, 'rgba(124,77,255,.55)');
+      glow.addColorStop(1, 'rgba(124,77,255,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, 560);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 46px Sora, Inter, sans-serif';
+      ctx.fillText('L O O K S M A X   U P', W/2, 78);
+      ctx.font = '400 21px Inter, sans-serif';
+      ctx.fillStyle = '#aaa0d2';
+      ctx.fillText('Discipline · Amélioration · Version supérieure', W/2, 132);
+      roundRectPath(ctx, W/2 - 210, 168, 420, 54, 27);
+      ctx.fillStyle = '#7c4dff'; ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 30px Sora, Inter, sans-serif';
+      ctx.fillText('👑 MOG ARENA', W/2, 196);
+      ctx.font = '800 36px Sora, Inter, sans-serif';
+      ctx.fillText('Le classement des Chads', W/2, 262);
+      ctx.font = '400 22px Inter, sans-serif';
+      ctx.fillStyle = '#aaa0d2';
+      ctx.fillText('La communauté vote. Le classement évolue.', W/2, 302);
+      let y = 345;
+      for(let i = 0; i < data.length; i++){
+        const c = data[i];
+        const top = i === 0;
+        const h = top ? 128 : 92;
+        roundRectPath(ctx, 48, y, W - 96, h, 22);
+        ctx.fillStyle = top ? '#34280a' : '#1c1634'; ctx.fill();
+        ctx.strokeStyle = top ? '#f5b301' : '#4a3a8c';
+        ctx.lineWidth = top ? 3 : 2; ctx.stroke();
+        const px = 70, py = y + 14, ps = h - 28;
+        const photo = await loadImgCors(c.profile_photo_url || c.photo1_url);
+        ctx.save();
+        roundRectPath(ctx, px, py, ps, ps, 14); ctx.clip();
+        if(photo){
+          const scale = Math.max(ps / photo.width, ps / photo.height);
+          const dw = photo.width * scale, dh = photo.height * scale;
+          ctx.drawImage(photo, px + (ps - dw) / 2, py + (ps - dh) / 2, dw, dh);
+        } else {
+          const g = ctx.createLinearGradient(px, py, px, py + ps);
+          g.addColorStop(0, top ? '#c8961e' : '#7c4dff');
+          g.addColorStop(1, top ? '#f5c832' : '#b48cff');
+          ctx.fillStyle = g; ctx.fillRect(px, py, ps, ps);
+        }
+        ctx.restore();
+        roundRectPath(ctx, px, py, ps, ps, 14);
+        ctx.strokeStyle = top ? '#ffe27a' : '#785fc8'; ctx.lineWidth = 2; ctx.stroke();
+        const days = reignDays[c.id] || (top ? 1 : 0);
+        const sub = top
+          ? 'TRUE CHAD · 👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne'
+          : (days ? '👑 a régné ' + days + (days > 1 ? ' jours' : ' jour') : (c.nickname ? '« ' + c.nickname + ' »' : ''));
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 ' + (top ? 28 : 26) + 'px "Proxima Nova", Inter, Sora, sans-serif';
+        ctx.fillText(c.pseudo || 'Chad', px + ps + 24, sub ? y + (top ? 38 : h/2 - 15) : y + h/2);
+        if(sub){
+          ctx.font = '400 20px Inter, sans-serif';
+          ctx.fillStyle = top ? '#ffd25a' : '#a091c8';
+          ctx.fillText(sub, px + ps + 24, y + h - 34);
+        }
+        ctx.textAlign = 'center';
+        ctx.font = '700 27px Sora, Inter, sans-serif';
+        ctx.fillStyle = '#b79cff';
+        ctx.fillText(top ? '👑' : '#' + (i + 1), W - 78, y + h/2);
+        y += h + 16;
+      }
+      const qrUrl = await makeQrDataUrl('https://looksmaxup.vercel.app');
+      const qs = 160, qx = W/2 - qs/2, qy = y + 18;
+      roundRectPath(ctx, qx - 12, qy - 12, qs + 24, qs + 24, 16);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      if(qrUrl){
+        const qrImg = await loadImgCors(qrUrl);
+        if(qrImg) ctx.drawImage(qrImg, qx, qy, qs, qs);
+      }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 29px Sora, Inter, sans-serif';
+      ctx.fillText('Scanne et viens voter', W/2, qy + qs + 48);
+      ctx.font = '700 26px Inter, sans-serif';
+      ctx.fillStyle = '#9d7bff';
+      ctx.fillText('looksmaxup.vercel.app', W/2, qy + qs + 90);
+      mogShareBlob = await new Promise(resolve=>canvas.toBlob(resolve, 'image/png'));
+      if(!mogShareBlob) throw new Error('Génération impossible');
+      document.getElementById('mogShareImg').src = URL.createObjectURL(mogShareBlob);
+      document.getElementById('mogShareModal').classList.add('open');
+      document.getElementById('mogShareModal').scrollTop = 0;
+    }catch(err){
+      alert('Erreur : ' + (err.message || err));
+    }finally{
+      btn.disabled = false; btn.textContent = '📲 Partager le classement';
+    }
+  }
+  const mogShareBtn = document.getElementById('mogShareBtn');
+  if(mogShareBtn) mogShareBtn.addEventListener('click', generateShareCard);
+  const mogShareClose = document.getElementById('mogShareClose');
+  if(mogShareClose) mogShareClose.addEventListener('click', ()=>document.getElementById('mogShareModal').classList.remove('open'));
+  const mogShareModal = document.getElementById('mogShareModal');
+  if(mogShareModal) mogShareModal.addEventListener('click', e=>{ if(e.target === mogShareModal) mogShareModal.classList.remove('open'); });
+  const mogShareDownloadBtn = document.getElementById('mogShareDownloadBtn');
+  if(mogShareDownloadBtn) mogShareDownloadBtn.addEventListener('click', ()=>{
+    if(!mogShareBlob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(mogShareBlob);
+    a.download = 'looksmaxup-classement.png';
+    a.click();
+  });
+  const mogShareNativeBtn = document.getElementById('mogShareNativeBtn');
+  if(mogShareNativeBtn) mogShareNativeBtn.addEventListener('click', async ()=>{
+    if(!mogShareBlob) return;
+    const file = new File([mogShareBlob], 'looksmaxup-classement.png', { type: 'image/png' });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      try{ await navigator.share({ files: [file], title: 'Looksmax UP — Mog Arena', text: 'Le classement Mog Arena 👑 Viens voter : https://looksmaxup.vercel.app' }); }catch(e){}
+    } else {
+      mogShareDownloadBtn.click();
+    }
+  });
 
   const mogRefreshBtn = document.getElementById('mogRefreshBtn');
   if(mogRefreshBtn) mogRefreshBtn.addEventListener('click', async ()=>{
