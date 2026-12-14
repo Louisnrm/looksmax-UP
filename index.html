@@ -2328,24 +2328,27 @@
       if(snap.date!==today){try{localStorage.setItem('lmup_rank_snap',JSON.stringify({date:today,ranks:current}));}catch(e){}}
     }
     const list=document.getElementById('mogRankList');
-    const duelSig=rows.length>2?[1,2].map(function(k){const n=rows[k].querySelector('.mog-name');return n&&n.childNodes[0]?n.childNodes[0].textContent.trim():'';}).join('|'):'';
+    // Duel FIGÉ pour la journée (Europe/Paris) : la paire du jour vient du RPC
+    // get_or_create_duel_day (créée une fois avec les #2/#3 du moment, puis figée).
+    // Même si le classement bouge ensuite, le duel affiché ne change pas.
+    const parisToday=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const oldDuel=document.getElementById('lmDuel');
-    if(oldDuel&&oldDuel.dataset.sig!==duelSig)oldDuel.remove();
+    if(oldDuel&&oldDuel.dataset.date!==parisToday)oldDuel.remove();
     if(list&&list.children.length>2&&!document.getElementById('lmDuel')){
-      const duel=document.createElement('div');duel.className='lm-card lm-gold';duel.id='lmDuel';duel.dataset.sig=duelSig;duel.style.cursor='default';
+      const duel=document.createElement('div');duel.className='lm-card lm-gold';duel.id='lmDuel';duel.dataset.date=parisToday;duel.style.cursor='default';
       duel.innerHTML='<div class="lm-title" style="text-align:center;">⚔️ DUEL DU JOUR</div><p class="block-sub" id="lmDuelText" style="text-align:center;">Qui mog qui ? Vote pour ton préféré !</p><div id="lmDuelGrid" style="display:flex;gap:8px;align-items:stretch;justify-content:center;margin-top:12px;width:100%;box-sizing:border-box;"></div>';
       list.after(duel);
       (async function(){
-        try{
-          const r=await sb.from('mog_candidates').select('pseudo,nickname,score,profile_photo_url').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true}).limit(3);
-          const grid=document.getElementById('lmDuelGrid');if(!grid||!r.data||r.data.length<3)return;
-          [1,2].forEach(function(idx){
-            const c=r.data[idx];const rank=idx+1;
-            if(idx===2){const vs=document.createElement('div');vs.textContent='VS';vs.style.cssText='align-self:center;font-family:Sora,sans-serif;font-weight:800;font-size:24px;color:#ffd54f;text-shadow:0 0 14px rgba(255,193,7,.7);';grid.appendChild(vs);}
+        function renderDuel(pair){
+          const grid=document.getElementById('lmDuelGrid');if(!grid)return;
+          grid.innerHTML='';
+          pair.forEach(function(entry,idx){
+            const c=entry.candidate;const rank=entry.choiceRank;const realRank=entry.realRank;
+            if(idx===1){const vs=document.createElement('div');vs.textContent='VS';vs.style.cssText='align-self:center;font-family:Sora,sans-serif;font-weight:800;font-size:24px;color:#ffd54f;text-shadow:0 0 14px rgba(255,193,7,.7);';grid.appendChild(vs);}
             const card=document.createElement('div');
             card.style.cssText='flex:1 1 0;min-width:0;max-width:240px;box-sizing:border-box;overflow:hidden;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:10px;text-align:center;box-shadow:0 0 24px rgba(124,77,255,.25);';
             card.innerHTML='<img src="'+escapeHtml(safeUrl(c.profile_photo_url)||'/icon-192.png')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
-              "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:13px;margin-top:7px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;'>#"+rank+' '+escapeHtml(c.pseudo)+'</div>' +
+              "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:13px;margin-top:7px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;'>"+(realRank?'#'+realRank+' ':'')+escapeHtml(c.pseudo)+'</div>' +
               (c.nickname?'<div class="mog-nickname">« '+escapeHtml(c.nickname)+' »</div>':'') +
               "<p class='block-sub' style='margin:3px 0 8px;font-size:14px;'>Score : "+c.score+'</p>';
             const b=document.createElement('button');b.textContent='⚔️ Voter';
@@ -2358,6 +2361,38 @@
             });
             card.appendChild(b);grid.appendChild(card);
           });
+        }
+        try{
+          // Classement actuel : sert aux rangs réels affichés et au fallback #2/#3.
+          const r=await sb.from('mog_candidates').select('id,pseudo,nickname,score,profile_photo_url').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
+          const ranking=(r&&r.data)||[];
+          let pair=null;
+          try{
+            const rpc=await sb.rpc('get_or_create_duel_day');
+            if(rpc&&!rpc.error&&rpc.data){
+              const row=Array.isArray(rpc.data)?rpc.data[0]:rpc.data;
+              if(row&&row.candidate_a!=null&&row.candidate_b!=null){
+                const ids=[row.candidate_a,row.candidate_b];
+                const found=[];
+                for(let k=0;k<ids.length;k++){
+                  let cand=null;let realRank=null;
+                  for(let m=0;m<ranking.length;m++){if(String(ranking[m].id)===String(ids[k])){cand=ranking[m];realRank=m+1;break;}}
+                  if(!cand){
+                    const one=await sb.from('mog_candidates').select('id,pseudo,nickname,score,profile_photo_url').eq('id',ids[k]).limit(1);
+                    if(one&&one.data&&one.data.length)cand=one.data[0];
+                  }
+                  if(cand)found.push({candidate:cand,choiceRank:k+2,realRank:realRank});
+                }
+                if(found.length===2)pair=found;
+              }
+            }
+          }catch(e){pair=null;}
+          if(!pair){
+            // Fallback : RPC absent/en erreur → ancien comportement #2/#3 actuels.
+            if(ranking.length<3)return;
+            pair=[{candidate:ranking[1],choiceRank:2,realRank:2},{candidate:ranking[2],choiceRank:3,realRank:3}];
+          }
+          renderDuel(pair);
         }catch(e){}
       })();
     }
