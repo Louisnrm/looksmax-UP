@@ -2268,7 +2268,7 @@
       });
       if(snap.date!==today){try{localStorage.setItem('lmup_rank_snap',JSON.stringify({date:today,ranks:current}));}catch(e){}}
     }
-    const list=document.getElementById('mogList');
+    const list=document.getElementById('mogRankList');
     if(list&&list.children.length>2&&!document.getElementById('lmDuel')){
       const duel=document.createElement('div');duel.className='lm-card lm-gold';duel.id='lmDuel';duel.style.cursor='default';
       duel.innerHTML='<div class="lm-title">⚔️ DUEL DU JOUR</div><p class="block-sub" id="lmDuelText">Le #2 contre le #3 : qui mog qui ? Vote !</p>';
