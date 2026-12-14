@@ -430,6 +430,12 @@
 .formation-admin-form button,.formation-remove-btn{min-height:48px;border-radius:12px;border:1px solid rgba(255,213,79,.65);background:rgba(255,193,7,.16);color:#ffe082;font-weight:800;cursor:pointer;padding:11px 15px;}
 .formation-remove-btn{border-color:rgba(224,122,122,.6);background:rgba(224,122,122,.12);color:#ffb3b3;}
 .formation-admin-msg{margin-top:11px;color:var(--text-dim);font-size:14px;overflow-wrap:anywhere;}
+.formation-code-result{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:14px 15px;background:var(--surface-2);font-size:15px;line-height:1.5;overflow-wrap:anywhere;}
+.formation-code-result.ok{border-color:rgba(61,220,132,.65);background:rgba(61,220,132,.12);}
+.formation-code-result.bad{border-color:rgba(224,122,122,.65);background:rgba(224,122,122,.12);}
+.formation-code-result.used{border-color:rgba(255,193,7,.7);background:rgba(255,193,7,.13);}
+.formation-code-actions{display:grid;gap:10px;margin-top:12px;}
+.formation-code-actions .formation-admin-form{margin-top:0;}
 @media(max-width:560px){.formation-card{padding:20px 15px;}}
 
 </style>
@@ -837,6 +843,30 @@
     <p class="formation-admin-msg" id="formationAdminMsg"></p>
     <div id="formationAccessList"><p class="block-sub">Chargement des accès…</p></div>
   </div>
+
+  <div id="adminFormationCodes" style="margin-top:26px;">
+    <div class="block-head" style="margin-bottom:8px;">
+      <div class="block-tag">Formation</div>
+      <div class="block-title">🎟️ Codes Formation</div>
+      <p class="block-sub">Looksmax AI donne le code au membre après vérification de son paiement. Quand le membre te renvoie son code, vérifie-le ici avant de débloquer son accès à vie.</p>
+      <p class="block-sub" id="formationCodesCounter"><b>Codes libres restants : chargement…</b></p>
+    </div>
+    <div class="formation-admin-form">
+      <input type="text" id="formationCodeInput" placeholder="LMUP-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code Formation à vérifier">
+      <button type="button" id="formationCodeVerifyBtn">🔎 Vérifier</button>
+    </div>
+    <div id="formationCodeResult" aria-live="polite"></div>
+    <div class="formation-code-actions" id="formationCodeActions" style="display:none;">
+      <div class="formation-admin-form">
+        <input type="text" id="formationCodePseudo" placeholder="@pseudo exact du membre" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Pseudo du membre à débloquer">
+        <button type="button" id="formationCodeValidateBtn">✅ Marquer utilisé + débloquer l'accès</button>
+      </div>
+      <div class="formation-admin-form">
+        <button type="button" id="formationCodeMarkUsedBtn">Marquer utilisé seulement</button>
+      </div>
+    </div>
+    <p class="formation-admin-msg" id="formationCodesMsg"></p>
+  </div>
   <div id="adminContent" style="margin-top:16px;">
     <p class="block-sub">Chargement des statistiques…</p>
   </div>
@@ -1028,7 +1058,7 @@
         <div class="formation-price">5 €<small>Paiement unique · à vie</small></div>
       </div>
       <a class="formation-paypal" href="https://www.paypal.me/looksmaxUP/5EUR" target="_blank" rel="noopener">💳 Payer 5 € avec PayPal</a>
-      <p class="formation-note">Accès débloqué sur ton compte après vérification du paiement par un admin. Pas d'abonnement, pas de renouvellement : 5 € une seule fois, accès à vie.</p>
+      <p class="formation-note">Après paiement, envoie ta preuve + ton pseudo exact à Looksmax AI / un admin dans les Messages du site : Looksmax AI vérifie et te donne ton code Formation unique. Renvoie ensuite ce code à l'admin pour validation et déblocage de ton accès à vie. Pas d'abonnement, pas de renouvellement : 5 € une seule fois.</p>
     </div>
 
 
@@ -1097,14 +1127,15 @@
 
     <div class="formation-card">
       <h3>🔓 Comment débloquer ton accès à vie</h3>
-      <p>Trois étapes simples, sans créer un nouveau compte ailleurs.</p>
+      <p>Quatre étapes simples, sans créer un nouveau compte ailleurs.</p>
       <div class="formation-steps">
         <div class="formation-step"><div class="formation-step-num">1</div><div><b>Paie 5 € avec PayPal</b><p>Appuie sur le bouton PayPal de cette page et termine le paiement de 5 €, une seule fois.</p></div></div>
-        <div class="formation-step"><div class="formation-step-num">2</div><div><b>Envoie ta preuve et ton pseudo</b><p>Envoie la confirmation de paiement avec ton pseudo Looksmax UP exact dans Messages ou à un admin, pour qu'on retrouve ton compte.</p></div></div>
-        <div class="formation-step"><div class="formation-step-num">3</div><div><b>Un admin débloque ton accès</b><p>Après vérification, ta formation à vie se déverrouille sur ton compte et tes jours de suivi commencent.</p></div></div>
+        <div class="formation-step"><div class="formation-step-num">2</div><div><b>Envoie ta preuve et ton pseudo à Looksmax AI</b><p>Envoie la preuve du paiement + ton pseudo Looksmax UP exact à Looksmax AI / un admin dans les Messages du site, pour qu'on retrouve ton compte.</p></div></div>
+        <div class="formation-step"><div class="formation-step-num">3</div><div><b>Looksmax AI te donne ton code Formation</b><p>Looksmax AI vérifie ton paiement et te donne ton code Formation unique, au format LMUP-XXXX-XXXX. Garde-le pour toi.</p></div></div>
+        <div class="formation-step"><div class="formation-step-num">4</div><div><b>Renvoie ton code à l'admin</b><p>Renvoie ton code à l'admin pour validation dans la zone de vérification : il valide le code et débloque ta formation à vie sur ton compte. Tes jours de suivi commencent.</p></div></div>
       </div>
       <div class="formation-story">
-        <p>🛡️ Vérification par un admin · 👤 Accès lié à ton pseudo · 📱 Suivi depuis le site, sur ton téléphone · ♾️ À vie, tant que tu n'as pas ascend.</p>
+        <p>👤 Accès lié à ton pseudo · 📱 Suivi depuis le site, sur ton téléphone · ♾️ À vie, tant que tu n'as pas ascend.</p>
       </div>
     </div>
 
@@ -1115,8 +1146,8 @@
         <details><summary>C'est quoi, les jours de suivi ?</summary><p>Chaque jour, tu as tes actions à faire et tu valides ta journée. On suit ta progression, on corrige ce qui bloque et on te relance quand tu décroches, jour après jour.</p></details>
         <details><summary>Jusqu'à quand dure le suivi ?</summary><p>Jusqu'à ton ascension : le moment où tes habitudes sont en place et où ta progression se voit. Tant que tu n'as pas ascend, on continue de te suivre. Et ton accès reste à vie même après.</p></details>
         <details><summary>C'est un abonnement ou un paiement unique ?</summary><p>Un paiement unique de 5 €. Il n'y a pas d'abonnement mensuel pour cette formation, et ton accès ne s'arrête pas au bout d'un mois.</p></details>
-        <details><summary>Comment je paie ?</summary><p>Avec le bouton PayPal de cette page. Après le paiement, envoie ta preuve et ton pseudo Looksmax UP exact dans Messages ou à un admin.</p></details>
-        <details><summary>Quand est-ce que j'ai accès ?</summary><p>Après vérification de ton paiement par un admin. Garde ta confirmation PayPal jusqu'au déblocage, puis tes jours de suivi commencent.</p></details>
+        <details><summary>Comment je paie ?</summary><p>Avec le bouton PayPal de cette page. Après le paiement, envoie ta preuve + ton pseudo Looksmax UP exact à Looksmax AI / un admin dans les Messages du site : Looksmax AI vérifie et te donne ton code Formation unique.</p></details>
+        <details><summary>Quand est-ce que j'ai accès ?</summary><p>Looksmax AI vérifie ton paiement et te donne ton code Formation unique. Renvoie ce code à l'admin pour validation dans la zone de vérification : ton accès à vie est alors débloqué et tes jours de suivi commencent.</p></details>
         <details><summary>Je dois créer un autre compte ?</summary><p>Non. L'accès à vie est prévu pour ton compte Looksmax UP existant, celui de la communauté et de Mog Arena.</p></details>
         <details><summary>Est-ce que le résultat est garanti ?</summary><p>Non, et méfie-toi de quiconque te le garantit. Ce qui est garanti ici, c'est ton accès à vie et ton suivi tant que tu n'as pas ascend. Tes résultats dépendent de ta régularité.</p></details>
         <details><summary>Je peux partager mon accès ?</summary><p>Non. L'accès à vie est personnel et lié à ton pseudo. Le partage peut entraîner la fermeture de l'accès.</p></details>
@@ -1129,7 +1160,7 @@
       <p>Un seul paiement de 5 €, un accès à vie, et des jours de suivi jusqu'à ton ascension. Tant que tu n'as pas ascend, on reste avec toi.</p>
       <div class="formation-price-row"><div class="formation-price">5 €<small>Paiement unique · à vie</small></div></div>
       <a class="formation-paypal" href="https://www.paypal.me/looksmaxUP/5EUR" target="_blank" rel="noopener">💳 Payer 5 € avec PayPal</a>
-      <p class="formation-note">Après paiement : envoie ta preuve + ton pseudo exact. Un admin vérifie et débloque ton accès à vie.</p>
+      <p class="formation-note">Après paiement : envoie ta preuve + ton pseudo exact à Looksmax AI / un admin dans les Messages du site, Looksmax AI vérifie et te donne ton code unique, puis renvoie-le à l'admin pour validation et déblocage à vie.</p>
     </div>
 
   </div>
@@ -3785,7 +3816,7 @@
     }
     block.style.display='none';
     if(!user){
-      status.style.display='';status.textContent='🔒 Connecte-toi à ton compte Looksmax UP pour voir si ton accès à vie est actif. Après paiement, envoie ta preuve + ton pseudo exact dans Messages ou à un admin.';
+      status.style.display='';status.textContent='🔒 Connecte-toi à ton compte Looksmax UP pour voir si ton accès à vie est actif. Après paiement, envoie ta preuve + ton pseudo exact à Looksmax AI / un admin dans les Messages du site : Looksmax AI vérifie et te donne ton code unique, puis renvoie-le à l\'admin pour validation.';
       return;
     }
     status.style.display='none';
@@ -3795,19 +3826,20 @@
       if(seq!==accessSeq)return;
       if(r.error||!r.data){
         // Table absente ou accès non accordé : page de vente normale, aucune erreur bloquante.
-        status.style.display='';status.textContent='🔒 Ton accès n\'est pas encore actif sur ce compte. Après paiement PayPal, envoie ta preuve + ton pseudo exact dans Messages ou à un admin pour le déblocage.';
+        status.style.display='';status.textContent='🔒 Ton accès n\'est pas encore actif sur ce compte. Après paiement PayPal, envoie ta preuve + ton pseudo exact à Looksmax AI / un admin dans les Messages du site : Looksmax AI vérifie et te donne ton code unique, puis renvoie-le à l\'admin pour validation et déblocage.';
         return;
       }
       block.style.display='';status.style.display='';
       status.textContent='✅ Accès Formation actif depuis le '+fmtDate(r.data.granted_at)+'.';
     }catch(e){
       if(seq!==accessSeq)return;
-      status.style.display='';status.textContent='🔒 Ton accès n\'est pas encore actif sur ce compte. Après paiement PayPal, envoie ta preuve + ton pseudo exact dans Messages ou à un admin pour le déblocage.';
+      status.style.display='';status.textContent='🔒 Ton accès n\'est pas encore actif sur ce compte. Après paiement PayPal, envoie ta preuve + ton pseudo exact à Looksmax AI / un admin dans les Messages du site : Looksmax AI vérifie et te donne ton code unique, puis renvoie-le à l\'admin pour validation et déblocage.';
     }
   };
 
   function adminMsg(text){const el=document.getElementById('formationAdminMsg');if(el)el.textContent=text||'';}
   window.loadAdminFormation=async function(){
+    if(typeof window.loadAdminFormationCodes==='function')window.loadAdminFormationCodes();
     const list=document.getElementById('formationAccessList');
     if(!list)return;
     if(!(typeof isAdmin==='function'&&isAdmin())){list.innerHTML='';return;}
@@ -3845,33 +3877,159 @@
     }
   };
 
+  async function findMemberByPseudo(rawPseudo){
+    let pseudo=String(rawPseudo||'').trim();
+    if(pseudo&&pseudo[0]!=='@')pseudo='@'+pseudo;
+    if(!pseudo||pseudo==='@')throw new Error('Écris le pseudo TikTok exact du membre, avec ou sans @.');
+    const pattern=pseudo.replace(/[%_\\]/g,'\\$&');
+    const pr=await sb.from('profiles').select('id,tiktok_pseudo').ilike('tiktok_pseudo',pattern);
+    if(pr.error)throw pr.error;
+    const matches=pr.data||[];
+    if(!matches.length)throw new Error('Aucun compte trouvé avec le pseudo exact '+pseudo+' dans profiles. Demande au membre de se connecter une fois au site avec ce pseudo, puis réessaie.');
+    if(matches.length>1)throw new Error('Plusieurs comptes correspondent à '+pseudo+' : déblocage annulé pour ne pas donner l\'accès à la mauvaise personne.');
+    return matches[0];
+  }
+  async function grantFormationAccess(member){
+    const ins=await sb.from('formation_access').insert({user_id:member.id,granted_by:String(currentUser.email||'').trim().toLowerCase()}).select('user_id,granted_at');
+    if(ins.error){
+      if(String(ins.error.code)==='23505')throw new Error(member.tiktok_pseudo+' a déjà son accès Formation à vie.');
+      throw ins.error;
+    }
+    if(!ins.data||!ins.data.length)throw new Error('Accès non enregistré : la base a refusé l\'insertion (droits admin ?).');
+    return ins.data[0];
+  }
+
   const grantBtn=document.getElementById('formationGrantBtn');
   if(grantBtn)grantBtn.addEventListener('click',async function(){
     if(!(typeof isAdmin==='function'&&isAdmin())){adminMsg('Réservé aux admins.');return;}
     const input=document.getElementById('formationGrantPseudo');
-    let pseudo=String(input&&input.value||'').trim();
-    if(pseudo&&pseudo[0]!=='@')pseudo='@'+pseudo;
-    if(!pseudo||pseudo==='@'){adminMsg('Écris le pseudo TikTok exact du membre, avec ou sans @.');return;}
-    grantBtn.disabled=true;adminMsg('Recherche de '+pseudo+'…');
+    grantBtn.disabled=true;adminMsg('Recherche du membre…');
     try{
-      const pattern=pseudo.replace(/[%_\\]/g,'\\$&');
-      const pr=await sb.from('profiles').select('id,tiktok_pseudo').ilike('tiktok_pseudo',pattern);
-      if(pr.error)throw pr.error;
-      const matches=pr.data||[];
-      if(!matches.length)throw new Error('Aucun compte trouvé avec le pseudo exact '+pseudo+' dans profiles. Demande au membre de se connecter une fois au site avec ce pseudo, puis réessaie.');
-      if(matches.length>1)throw new Error('Plusieurs comptes correspondent à '+pseudo+' : déblocage annulé pour ne pas donner l\'accès à la mauvaise personne.');
-      const member=matches[0];
-      const ins=await sb.from('formation_access').insert({user_id:member.id,granted_by:String(currentUser.email||'').trim().toLowerCase()}).select('user_id,granted_at');
-      if(ins.error){
-        if(String(ins.error.code)==='23505')throw new Error(member.tiktok_pseudo+' a déjà son accès Formation à vie.');
-        throw ins.error;
-      }
-      if(!ins.data||!ins.data.length)throw new Error('Accès non enregistré : la base a refusé l\'insertion (droits admin ?).');
+      const member=await findMemberByPseudo(input&&input.value);
+      await grantFormationAccess(member);
       adminMsg('✅ Accès Formation à vie débloqué pour '+member.tiktok_pseudo+'.');
       if(input)input.value='';
       window.loadAdminFormation();window.loadFormationAccess();
     }catch(err){adminMsg('Erreur : '+((err&&err.message)||err));}
     grantBtn.disabled=false;
+  });
+
+  // ----- Codes Formation (admin uniquement) -----
+  let verifiedFormationCode=null;
+  function codesMsg(text){const el=document.getElementById('formationCodesMsg');if(el)el.textContent=text||'';}
+  function normalizeFormationCode(raw){
+    let code=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
+    const compact=code.replace(/-/g,'');
+    if(/^LMUP[A-Z0-9]{8}$/.test(compact))code='LMUP-'+compact.slice(4,8)+'-'+compact.slice(8,12);
+    return code;
+  }
+  function setCodeResult(kind,html){
+    const box=document.getElementById('formationCodeResult');
+    if(box)box.innerHTML=html?'<div class="formation-code-result '+kind+'">'+html+'</div>':'';
+    const actions=document.getElementById('formationCodeActions');
+    if(actions)actions.style.display=(kind==='ok'&&verifiedFormationCode)?'':'none';
+  }
+  window.loadAdminFormationCodes=async function(){
+    const counter=document.getElementById('formationCodesCounter');
+    if(!counter)return;
+    if(!(typeof isAdmin==='function'&&isAdmin())){counter.innerHTML='';return;}
+    if(typeof sb==='undefined'||!sb){counter.innerHTML='<b>Codes libres restants : indisponible</b>';return;}
+    try{
+      const r=await sb.from('formation_codes').select('used_at');
+      if(r.error)throw r.error;
+      const rows=r.data||[];
+      const free=rows.filter(function(x){return !x.used_at;}).length;
+      counter.innerHTML='<b>Codes libres restants : '+free+' / '+rows.length+'</b>'+(rows.length?'':' — aucun code généré pour le moment.');
+    }catch(err){
+      counter.innerHTML='<b>Codes libres restants : indisponible</b> ('+esc((err&&err.message)||err)+')';
+    }
+  };
+
+  const verifyBtn=document.getElementById('formationCodeVerifyBtn');
+  if(verifyBtn)verifyBtn.addEventListener('click',async function(){
+    if(!(typeof isAdmin==='function'&&isAdmin())){codesMsg('Réservé aux admins.');return;}
+    const input=document.getElementById('formationCodeInput');
+    const code=normalizeFormationCode(input&&input.value);
+    verifiedFormationCode=null;setCodeResult('','');codesMsg('');
+    if(!code){setCodeResult('bad','❌ <b>Code invalide</b> : écris le code envoyé par le membre, au format LMUP-XXXX-XXXX.');return;}
+    if(input)input.value=code;
+    verifyBtn.disabled=true;codesMsg('Vérification de '+code+'…');
+    try{
+      const r=await sb.from('formation_codes').select('id,code,used_at,used_by,used_pseudo,created_at').eq('code',code).maybeSingle();
+      if(r.error)throw r.error;
+      if(!r.data){
+        setCodeResult('bad','❌ <b>Code invalide</b> : <code>'+esc(code)+'</code> n\'existe pas dans les codes Formation.');
+      }else if(r.data.used_at){
+        setCodeResult('used','⚠️ <b>Code déjà utilisé</b> : <code>'+esc(r.data.code)+'</code> a été utilisé le '+esc(fmtDate(r.data.used_at))+(r.data.used_pseudo?' pour <b>'+esc(r.data.used_pseudo)+'</b>':'')+'. Ne débloque pas un nouvel accès avec ce code.');
+      }else{
+        verifiedFormationCode=r.data;
+        setCodeResult('ok','✅ <b>Code validé</b> : <code>'+esc(r.data.code)+'</code> existe et n\'a jamais été utilisé. Écris le pseudo exact du membre, puis marque le code utilisé et débloque son accès à vie.');
+      }
+      codesMsg('');
+    }catch(err){
+      setCodeResult('bad','❌ <b>Vérification impossible</b> : '+esc((err&&err.message)||err)+' (table formation_codes créée ?)');
+      codesMsg('');
+    }
+    verifyBtn.disabled=false;
+  });
+
+  async function markFormationCodeUsed(codeRow,member){
+    const payload={used_at:new Date().toISOString(),used_by:member?member.id:null,used_pseudo:member?member.tiktok_pseudo:null};
+    const upd=await sb.from('formation_codes').update(payload).eq('id',codeRow.id).is('used_at',null).select('id,code,used_at,used_pseudo');
+    if(upd.error)throw upd.error;
+    if(!upd.data||!upd.data.length)throw new Error('Ce code vient déjà d\'être utilisé : aucun double usage enregistré.');
+    return upd.data[0];
+  }
+
+  const validateBtn=document.getElementById('formationCodeValidateBtn');
+  if(validateBtn)validateBtn.addEventListener('click',async function(){
+    if(!(typeof isAdmin==='function'&&isAdmin())){codesMsg('Réservé aux admins.');return;}
+    if(!verifiedFormationCode){codesMsg('Vérifie d\'abord un code valide.');return;}
+    const pseudoInput=document.getElementById('formationCodePseudo');
+    const codeRow=verifiedFormationCode;
+    validateBtn.disabled=true;codesMsg('Validation du code et déblocage de l\'accès…');
+    try{
+      // Re-contrôle juste avant usage : le code doit toujours être libre.
+      const check=await sb.from('formation_codes').select('id,code,used_at,used_pseudo').eq('id',codeRow.id).maybeSingle();
+      if(check.error)throw check.error;
+      if(!check.data)throw new Error('Code introuvable : validation annulée.');
+      if(check.data.used_at)throw new Error('Code déjà utilisé le '+fmtDate(check.data.used_at)+(check.data.used_pseudo?' pour '+check.data.used_pseudo:'')+'.');
+      const member=await findMemberByPseudo(pseudoInput&&pseudoInput.value);
+      await grantFormationAccess(member);
+      try{
+        await markFormationCodeUsed(codeRow,member);
+      }catch(markErr){
+        verifiedFormationCode=null;setCodeResult('used','⚠️ <b>Accès débloqué pour '+esc(member.tiktok_pseudo)+'</b>, mais le code n\'a pas pu être marqué utilisé : '+esc((markErr&&markErr.message)||markErr)+' Revérifie ce code avant tout nouvel usage.');
+        codesMsg('');window.loadAdminFormation();window.loadAdminFormationCodes();window.loadFormationAccess();validateBtn.disabled=false;return;
+      }
+      verifiedFormationCode=null;
+      setCodeResult('ok','✅ <b>Code validé et utilisé</b> : accès Formation à vie débloqué pour <b>'+esc(member.tiktok_pseudo)+'</b>.');
+      if(pseudoInput)pseudoInput.value='';
+      const codeInput=document.getElementById('formationCodeInput');if(codeInput)codeInput.value='';
+      codesMsg('');window.loadAdminFormation();window.loadAdminFormationCodes();window.loadFormationAccess();
+    }catch(err){codesMsg('Erreur : '+((err&&err.message)||err)+' Le code reste libre tant que le déblocage n\'a pas réussi.');}
+    validateBtn.disabled=false;
+  });
+
+  const markUsedBtn=document.getElementById('formationCodeMarkUsedBtn');
+  if(markUsedBtn)markUsedBtn.addEventListener('click',async function(){
+    if(!(typeof isAdmin==='function'&&isAdmin())){codesMsg('Réservé aux admins.');return;}
+    if(!verifiedFormationCode){codesMsg('Vérifie d\'abord un code valide.');return;}
+    const codeRow=verifiedFormationCode;
+    if(!confirm('Marquer le code '+codeRow.code+' comme utilisé, sans débloquer d\'accès ?'))return;
+    markUsedBtn.disabled=true;codesMsg('Marquage du code comme utilisé…');
+    try{
+      const pseudoInput=document.getElementById('formationCodePseudo');
+      let member=null;
+      if(pseudoInput&&String(pseudoInput.value||'').trim())member=await findMemberByPseudo(pseudoInput.value);
+      await markFormationCodeUsed(codeRow,member);
+      verifiedFormationCode=null;
+      setCodeResult('used','⚠️ <b>Code marqué utilisé</b> : <code>'+esc(codeRow.code)+'</code>'+(member?' pour <b>'+esc(member.tiktok_pseudo)+'</b>':'')+'. Aucun accès n\'a été débloqué par ce bouton.');
+      if(pseudoInput)pseudoInput.value='';
+      const codeInput=document.getElementById('formationCodeInput');if(codeInput)codeInput.value='';
+      codesMsg('');window.loadAdminFormationCodes();
+    }catch(err){codesMsg('Erreur : '+((err&&err.message)||err));}
+    markUsedBtn.disabled=false;
   });
 })();
 </script>
