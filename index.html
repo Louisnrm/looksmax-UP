@@ -2281,13 +2281,13 @@
             const c=r.data[idx];const rank=idx+1;
             if(idx===2){const vs=document.createElement('div');vs.textContent='VS';vs.style.cssText='align-self:center;font-family:Sora,sans-serif;font-weight:800;font-size:24px;color:#ffd54f;text-shadow:0 0 14px rgba(255,193,7,.7);';grid.appendChild(vs);}
             const card=document.createElement('div');
-            card.style.cssText='flex:1;max-width:240px;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:14px;text-align:center;box-shadow:0 0 24px rgba(124,77,255,.25);';
-            card.innerHTML='<img src="'+escapeHtml(c.profile_photo_url||'')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:120px;height:120px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
-              '<div style="font-family:Sora,sans-serif;font-weight:800;font-size:19px;margin-top:10px;">#'+rank+' '+escapeHtml(c.pseudo)+'</div>' +
+            card.style.cssText='flex:1;max-width:240px;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:10px;text-align:center;box-shadow:0 0 24px rgba(124,77,255,.25);';
+            card.innerHTML='<img src="'+escapeHtml(c.profile_photo_url||'')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
+              "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:16px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>#"+rank+' '+escapeHtml(c.pseudo)+'</div>' +
               (c.nickname?'<div class="mog-nickname">« '+escapeHtml(c.nickname)+' »</div>':'') +
-              '<p class="block-sub" style="margin:6px 0 10px;">Score : '+c.score+'</p>';
+              "<p class='block-sub' style='margin:3px 0 8px;font-size:14px;'>Score : "+c.score+'</p>';
             const b=document.createElement('button');b.textContent='⚔️ Voter pour '+c.pseudo;
-            b.style.cssText='background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;width:100%;';
+            b.style.cssText='background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:8px 10px;font-weight:800;cursor:pointer;width:100%;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
             b.addEventListener('click',async function(){
               if(!currentUser){alert('Connecte-toi pour voter au duel.');return;}
               try{const ins=await sb.from('duel_votes').insert({user_id:currentUser.id,choice_rank:rank,vote_date:new Date().toISOString().slice(0,10)});if(ins.error)throw ins.error;
