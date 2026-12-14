@@ -735,6 +735,15 @@
   </div>
 </div>
 
+<div class="page" id="page-profil">
+<section class="block">
+  <div class="block-tag">Mon compte</div>
+  <div class="block-title">👤 Mon Profil</div>
+  <p class="block-sub">Gère ton profil Mog Arena : ajoute autant de photos et vidéos que tu veux, elles s'afficheront dans ta galerie quand on clique sur ton profil dans le classement.</p>
+  <div id="myProfileBox"><p class="block-sub">Chargement de ton profil…</p></div>
+</section>
+</div>
+
 <div class="page" id="page-actus">
 <section class="block">
   <div class="block-tag">News Looksmaxing</div>
@@ -752,6 +761,7 @@
   <button type="button" class="tab-btn active" data-goto="home"><span class="tab-icon">🏠</span>Accueil</button>
   <button type="button" class="tab-btn" data-goto="communaute"><span class="tab-icon">💬</span>Communauté</button>
   <button type="button" class="tab-btn" data-goto="mog"><span class="tab-icon">👑</span>Mog Arena</button>
+  <button type="button" class="tab-btn" data-goto="profil"><span class="tab-icon">👤</span>Profil</button>
   <button type="button" class="tab-btn" data-goto="actus"><span class="tab-icon">📰</span>News</button>
   <button type="button" class="tab-btn" data-goto="messages"><span class="tab-icon">📩</span>Messages</button>
   <button type="button" class="tab-btn" data-goto="conseils"><span class="tab-icon">📋</span>Conseils</button>
@@ -780,6 +790,7 @@
     window.scrollTo(0,0);
     if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogScores === 'function') loadMogScores(); }
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
+    if(id === 'profil' && typeof loadMyProfile === 'function') loadMyProfile();
     if(id === 'actus' && typeof loadActus === 'function') loadActus();
     if(typeof updateVisit === 'function') updateVisit();
   }
@@ -1216,43 +1227,9 @@
     const addBox = document.getElementById('mogAddMediaBox');
     const isMine = currentUser && c.user_id === currentUser.id;
     gallery.innerHTML = '<p class="block-sub">Chargement de la galerie…</p>';
-    if(isMine){
-      addBox.innerHTML = '<button type="button" class="mog-add-media" id="mogAddMediaBtn">➕ Ajouter des photos / vidéos (sans limite)</button>' +
-        '<input type="file" id="mogAddMediaInput" accept="image/*,video/*" multiple style="display:none;">' +
-        '<p class="block-sub" id="mogAddMediaStatus" style="text-align:center;margin-top:8px;"></p>';
-      const btn = document.getElementById('mogAddMediaBtn');
-      const input = document.getElementById('mogAddMediaInput');
-      btn.addEventListener('click', ()=>input.click());
-      input.addEventListener('change', async ()=>{
-        const status = document.getElementById('mogAddMediaStatus');
-        const files = Array.from(input.files || []);
-        if(!files.length) return;
-        btn.disabled = true;
-        let done = 0;
-        for(const file of files){
-          const isVideo = file.type.startsWith('video/');
-          const maxSize = isVideo ? 50 * 1024 * 1024 : 15 * 1024 * 1024;
-          if(file.size > maxSize){ status.textContent = '⚠️ ' + file.name + ' trop lourd (max ' + (isVideo ? '50' : '15') + ' Mo par fichier).'; continue; }
-          status.textContent = '⏳ Envoi ' + (done + 1) + '/' + files.length + '…';
-          try{
-            const ext = (file.name.split('.').pop() || (isVideo ? 'mp4' : 'jpg')).toLowerCase();
-            const path = currentUser.id + '/gallery-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-            const up = await sb.storage.from('mog-photos').upload(path, file, { contentType: file.type });
-            if(up.error) throw up.error;
-            const pub = sb.storage.from('mog-photos').getPublicUrl(path);
-            const ins = await sb.from('mog_media').insert({ candidate_id: c.id, user_id: currentUser.id, url: pub.data.publicUrl, media_type: isVideo ? 'video' : 'photo' });
-            if(ins.error) throw ins.error;
-            done++;
-          }catch(err){ status.textContent = '⚠️ Erreur : ' + (err.message || err); }
-        }
-        status.textContent = done ? '✅ ' + done + ' média(s) ajouté(s) à ton profil !' : status.textContent;
-        btn.disabled = false;
-        input.value = '';
-        loadMogGallery(c);
-      });
-    } else {
-      addBox.innerHTML = '';
-    }
+    addBox.innerHTML = isMine
+      ? '<p class="block-sub" style="text-align:center;margin-top:12px;">Pour ajouter des photos / vidéos, va dans l\'onglet 👤 Profil.</p>'
+      : '';
     try{
       const { data, error } = await sb.from('mog_media')
         .select('id, url, media_type, created_at')
@@ -1261,7 +1238,7 @@
       if(error) throw error;
       if(!data || !data.length){
         gallery.innerHTML = '';
-        sub.textContent = isMine ? 'Ta galerie est vide : ajoute autant de photos et vidéos que tu veux 👇' : 'Aucune photo ou vidéo ajoutée pour le moment.';
+        sub.textContent = isMine ? 'Ta galerie est vide : ajoute des photos et vidéos depuis l\'onglet 👤 Profil.' : 'Aucune photo ou vidéo ajoutée pour le moment.';
         return;
       }
       sub.textContent = data.length + ' photo(s) / vidéo(s) dans sa galerie.';
@@ -1297,6 +1274,112 @@
   if(mogModalClose) mogModalClose.addEventListener('click', ()=>document.getElementById('mogModal').classList.remove('open'));
   const mogModal = document.getElementById('mogModal');
   if(mogModal) mogModal.addEventListener('click', e=>{ if(e.target === mogModal) mogModal.classList.remove('open'); });
+
+  async function loadMyProfile(){
+    const box = document.getElementById('myProfileBox');
+    if(!box) return;
+    if(!currentUser){
+      box.innerHTML = '<p class="block-sub">Connecte-toi pour gérer ton profil.</p>' +
+        '<button type="button" class="mog-add-media" id="mpLoginBtn">💬 Aller me connecter</button>';
+      document.getElementById('mpLoginBtn').addEventListener('click', ()=>showPage('communaute'));
+      return;
+    }
+    box.innerHTML = '<p class="block-sub">Chargement de ton profil…</p>';
+    let { data: cand, error } = await sb.from('mog_candidates')
+      .select('id, user_id, pseudo, nickname, profile_photo_url, photo1_url, photo2_url, status, score')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+    if(error && /nickname/.test(error.message || '')){
+      const retry = await sb.from('mog_candidates')
+        .select('id, user_id, pseudo, profile_photo_url, photo1_url, photo2_url, status, score')
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
+      cand = retry.data; error = retry.error;
+    }
+    if(error){ box.innerHTML = '<p class="block-sub">Profil indisponible : ' + escapeHtml(error.message) + '</p>'; return; }
+    if(!cand){
+      box.innerHTML = '<p class="block-sub">Tu n\'as pas encore de profil dans Mog Arena. Candidate avec tes 3 photos pour entrer dans le classement, ensuite tu pourras ajouter photos et vidéos ici sans limite.</p>' +
+        '<button type="button" class="mog-add-media" id="mpApplyBtn">👑 Candidater dans Mog Arena</button>';
+      document.getElementById('mpApplyBtn').addEventListener('click', ()=>showPage('mog'));
+      return;
+    }
+    const statusLabel = cand.status === 'approved' ? '✅ Dans le classement' : (cand.status === 'pending' ? '⏳ En attente de validation' : '❌ Refusé');
+    box.innerHTML =
+      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' +
+      '<img src="' + escapeHtml(cand.profile_photo_url || cand.photo1_url || '') + '" alt="Photo de profil" style="width:110px;height:110px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.6);">' +
+      '<div><div style="font-family:Sora,sans-serif;font-size:24px;font-weight:800;">' + escapeHtml(cand.pseudo || 'Chad') + '</div>' +
+      (cand.nickname ? '<div class="mog-nickname">« ' + escapeHtml(cand.nickname) + ' »</div>' : '') +
+      '<p class="block-sub" style="margin:6px 0 0;">' + statusLabel + ' · Score : ' + (Number(cand.score) || 0) + '</p></div></div>' +
+      '<button type="button" class="mog-add-media" id="mpAddBtn">➕ Ajouter des photos / vidéos (sans limite)</button>' +
+      '<input type="file" id="mpAddInput" accept="image/*,video/*" multiple style="display:none;">' +
+      '<p class="block-sub" id="mpStatus" style="text-align:center;margin-top:8px;"></p>' +
+      '<h4 style="font-family:Sora,sans-serif;margin:20px 0 4px;">📸 Ma galerie</h4>' +
+      '<p class="block-sub" id="mpGallerySub">Chargement…</p>' +
+      '<div class="mog-gallery" id="mpGallery"></div>';
+    const btn = document.getElementById('mpAddBtn');
+    const input = document.getElementById('mpAddInput');
+    btn.addEventListener('click', ()=>input.click());
+    input.addEventListener('change', async ()=>{
+      const status = document.getElementById('mpStatus');
+      const files = Array.from(input.files || []);
+      if(!files.length) return;
+      btn.disabled = true;
+      let done = 0;
+      for(const file of files){
+        const isVideo = file.type.startsWith('video/');
+        const maxSize = isVideo ? 50 * 1024 * 1024 : 15 * 1024 * 1024;
+        if(file.size > maxSize){ status.textContent = '⚠️ ' + file.name + ' trop lourd (max ' + (isVideo ? '50' : '15') + ' Mo par fichier).'; continue; }
+        status.textContent = '⏳ Envoi ' + (done + 1) + '/' + files.length + '…';
+        try{
+          const ext = (file.name.split('.').pop() || (isVideo ? 'mp4' : 'jpg')).toLowerCase();
+          const path = currentUser.id + '/gallery-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+          const up = await sb.storage.from('mog-photos').upload(path, file, { contentType: file.type });
+          if(up.error) throw up.error;
+          const pub = sb.storage.from('mog-photos').getPublicUrl(path);
+          const ins = await sb.from('mog_media').insert({ candidate_id: cand.id, user_id: currentUser.id, url: pub.data.publicUrl, media_type: isVideo ? 'video' : 'photo' });
+          if(ins.error) throw ins.error;
+          done++;
+        }catch(err){ status.textContent = '⚠️ Erreur : ' + (err.message || err); }
+      }
+      status.textContent = done ? '✅ ' + done + ' média(s) ajouté(s) à ton profil !' : status.textContent;
+      btn.disabled = false;
+      input.value = '';
+      loadMyProfileGallery(cand);
+    });
+    loadMyProfileGallery(cand);
+  }
+  async function loadMyProfileGallery(cand){
+    const gallery = document.getElementById('mpGallery');
+    const sub = document.getElementById('mpGallerySub');
+    if(!gallery || !sub) return;
+    try{
+      const { data, error } = await sb.from('mog_media')
+        .select('id, url, media_type, created_at')
+        .eq('candidate_id', cand.id)
+        .order('created_at', { ascending: false });
+      if(error) throw error;
+      if(!data || !data.length){
+        gallery.innerHTML = '';
+        sub.textContent = 'Ta galerie est vide pour le moment. Ajoute tes premières photos / vidéos avec le bouton au-dessus 👆';
+        return;
+      }
+      sub.textContent = data.length + ' photo(s) / vidéo(s) dans ta galerie. Elles sont visibles quand on clique sur ton profil dans Mog Arena.';
+      gallery.innerHTML = data.map(m =>
+        '<figure>' + (m.media_type === 'video'
+          ? '<video src="' + escapeHtml(m.url) + '" controls playsinline preload="metadata"></video>'
+          : '<img src="' + escapeHtml(m.url) + '" alt="Photo du profil" loading="lazy">') +
+        '<button type="button" class="mog-media-del" data-mp-del="' + m.id + '">🗑️</button></figure>'
+      ).join('');
+      gallery.querySelectorAll('[data-mp-del]').forEach(b => b.addEventListener('click', async ()=>{
+        if(!confirm('Supprimer ce média de ton profil ?')) return;
+        const { error } = await sb.from('mog_media').delete().eq('id', Number(b.dataset.mpDel));
+        if(error) alert('Erreur : ' + error.message);
+        loadMyProfileGallery(cand);
+      }));
+    }catch(err){
+      sub.textContent = 'Galerie indisponible : ' + (err.message || err);
+    }
+  }
 
   let mogShareBlob = null;
   function roundRectPath(ctx, x, y, w, h, r){
