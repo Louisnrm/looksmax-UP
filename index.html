@@ -2778,15 +2778,35 @@
       if(n.data)document.getElementById('lmNews').innerHTML=n.data.map(function(a){return '<p style="margin:8px 0;font-weight:700;">'+escapeHtml(a.title)+'</p>';}).join('');
     }catch(e){}
   })();
-  // DUEL DU JOUR : tout en haut de Mog Arena, paire figée (get_or_create_duel_day),
-  // votes ouverts avant 20h (Europe/Paris), résultats + votes fermés dès 20h jusqu'à minuit.
+  // DUEL DU JOUR : tout en haut de Mog Arena, paire figée tirée au hasard dans tout
+  // le classement, écart de rang ≤ 3 (get_or_create_duel_day).
+  // Cycle Europe/Paris : nouveau duel à 21h, votes ouverts de 21h à 20h le lendemain,
+  // résultats + votes fermés de 20h à 21h, puis nouvelle paire à 21h.
+  // Clé de cycle = date du démarrage 21h (vote_date).
   (function(){
     let state={date:null,phase:null,loading:false,pair:null,results:null,resultsUnavailable:false,lastAttempt:0};
     function parisNow(){
-      const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+      const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
       const get=function(t){const x=parts.find(function(y){return y.type===t;});return x?x.value:'';};
       let hour=parseInt(get('hour'),10);if(hour===24)hour=0;if(!isFinite(hour))hour=0;
-      return {date:get('year')+'-'+get('month')+'-'+get('day'),hour:hour,phase:hour>=20?'results':'voting'};
+      let minute=parseInt(get('minute'),10);if(!isFinite(minute))minute=0;
+      const today=get('year')+'-'+get('month')+'-'+get('day');
+      const prev=new Date(Date.UTC(parseInt(get('year'),10),parseInt(get('month'),10)-1,parseInt(get('day'),10)-1)).toISOString().slice(0,10);
+      // 21h-23h59 : cycle démarré aujourd'hui ; 0h-19h59 : cycle démarré hier, votes ouverts ;
+      // 20h-20h59 : cycle démarré hier, résultats affichés, votes fermés.
+      const phase=(hour>=20&&hour<21)?'results':'voting';
+      const cycle=(hour>=21)?today:prev;
+      const mins=hour*60+minute;
+      const untilResults=(hour>=21)?(1440-mins+1200):(1200-mins);
+      const untilNewDuel=(phase==='results')?(1260-mins):null;
+      return {date:cycle,cycle:cycle,today:today,hour:hour,minute:minute,phase:phase,untilResults:untilResults,untilNewDuel:untilNewDuel};
+    }
+    function duelCountdown(now){
+      const m=(now.phase==='results')?now.untilNewDuel:now.untilResults;
+      if(m==null||!isFinite(m)||m<=0)return '';
+      if(m<60)return 'plus que '+m+' min';
+      const h=Math.floor(m/60),r=m%60;
+      return 'plus que '+h+'h'+(r?String(r).padStart(2,'0'):'');
     }
     function pct(v,total){return total>0?Math.round((v/total)*100):0;}
     function render(){
@@ -2812,11 +2832,11 @@
         }
       }
       const duel=document.createElement('div');
-      duel.className='lm-card lm-gold';duel.id='lmDuel';duel.dataset.date=now.date;duel.style.cssText='cursor:default;margin-top:0;';
+      duel.className='lm-card lm-gold';duel.id='lmDuel';duel.dataset.date=now.cycle;duel.style.cssText='cursor:default;margin-top:0;';
       duel.innerHTML='<div class="lm-title" style="text-align:center;">⚔️ DUEL DU JOUR</div>'+
         (closed
-          ? '<p style="text-align:center;font-family:Sora,sans-serif;font-weight:800;font-size:18px;color:#ffd54f;line-height:1.3;overflow-wrap:anywhere;margin:8px 0 4px;">'+headline+'</p><p class="block-sub" id="lmDuelText" style="text-align:center;">Votes fermés — résultats du jour · Nouveau duel demain</p>'
-          : '<p class="block-sub" id="lmDuelText" style="text-align:center;">Qui mog qui ? Vote pour ton préféré !<br><b style="color:#ffd54f;">🏆 Résultats à 20h</b> · votes fermés à 20h</p>')+
+          ? '<p style="text-align:center;font-family:Sora,sans-serif;font-weight:800;font-size:18px;color:#ffd54f;line-height:1.3;overflow-wrap:anywhere;margin:8px 0 4px;">'+headline+'</p><p class="block-sub" id="lmDuelText" style="text-align:center;">Votes fermés — résultats du duel · <b style="color:#ffd54f;">Nouveau duel à 21h</b> · <span id="lmDuelCountdown">'+duelCountdown(now)+'</span></p>'
+          : '<p class="block-sub" id="lmDuelText" style="text-align:center;">Deux membres au hasard, à 3 rangs d’écart maximum. Qui mog qui ?<br><b style="color:#ffd54f;">🏆 Résultats à 20h</b> · votes fermés à 20h · <span id="lmDuelCountdown">'+duelCountdown(now)+'</span></p>')+
         '<div id="lmDuelGrid" style="display:flex;gap:8px;align-items:stretch;justify-content:center;margin-top:12px;width:100%;box-sizing:border-box;"></div>';
       mount.innerHTML='';mount.appendChild(duel);
       const grid=duel.querySelector('#lmDuelGrid');
@@ -2843,16 +2863,16 @@
           b.style.cssText='background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:10px;min-height:44px;font-weight:800;cursor:pointer;width:100%;font-size:14px;white-space:normal;overflow-wrap:anywhere;';
           b.addEventListener('click',async function(){
             const clickNow=parisNow();
-            if(clickNow.phase==='results'||clickNow.date!==state.date){window.lmEnsureDuel(true);return;}
+            if(clickNow.phase==='results'||clickNow.cycle!==state.date){window.lmEnsureDuel(true);return;}
             if(!currentUser){alert('Connecte-toi pour voter au duel.');return;}
             b.disabled=true;
             try{
-              const ins=await sb.from('duel_votes').insert({user_id:currentUser.id,choice_rank:rank,vote_date:clickNow.date});
+              const ins=await sb.from('duel_votes').insert({user_id:currentUser.id,choice_rank:rank,vote_date:clickNow.cycle});
               if(ins.error)throw ins.error;
-              const t=document.getElementById('lmDuelText');if(t)t.innerHTML='✅ Vote enregistré pour '+escapeHtml(c.pseudo)+' !<br><b style="color:#ffd54f;">🏆 Résultats à 20h</b>';
+              const t=document.getElementById('lmDuelText');if(t)t.innerHTML='✅ Vote enregistré pour '+escapeHtml(c.pseudo)+' !<br><b style="color:#ffd54f;">🏆 Résultats à 20h</b> · <span id="lmDuelCountdown">'+duelCountdown(clickNow)+'</span>';
             }catch(err){
               b.disabled=false;
-              const t=document.getElementById('lmDuelText');if(t)t.textContent='⚠️ Duel bientôt disponible ou déjà voté aujourd’hui.';
+              const t=document.getElementById('lmDuelText');if(t)t.textContent='⚠️ Duel bientôt disponible ou déjà voté pour ce duel.';
             }
           });
         }
@@ -2862,10 +2882,10 @@
     async function load(force){
       const now=parisNow();
       if(state.loading)return;
-      if(!force&&state.date===now.date&&state.phase===now.phase&&(state.pair||Date.now()-state.lastAttempt<60000))return;
+      if(!force&&state.date===now.cycle&&state.phase===now.phase&&(state.pair||Date.now()-state.lastAttempt<60000))return;
       state.loading=true;state.lastAttempt=Date.now();
-      const keepPair=(state.date===now.date)?state.pair:null;
-      state.date=now.date;state.phase=now.phase;state.pair=keepPair;
+      const keepPair=(state.date===now.cycle)?state.pair:null;
+      state.date=now.cycle;state.phase=now.phase;state.pair=keepPair;
       if(now.phase==='voting'){state.results=null;state.resultsUnavailable=false;}
       render();
       try{
@@ -2892,12 +2912,21 @@
           }
         }catch(e){pair=null;}
         if(!pair){
-          if(ranking.length<3){state.pair=null;const mount=document.getElementById('lmDuelMount');if(mount)mount.innerHTML='';return;}
-          pair=[{candidate:ranking[1],choiceRank:2,realRank:2},{candidate:ranking[2],choiceRank:3,realRank:3}];
+          // Fallback si la RPC est indisponible : tirage local au hasard, écart de rang ≤ 3.
+          if(ranking.length<2){state.pair=null;const mount=document.getElementById('lmDuelMount');if(mount)mount.innerHTML='';return;}
+          const pairs=[];
+          for(let a=0;a<ranking.length;a++)for(let b=a+1;b<Math.min(ranking.length,a+4);b++)pairs.push([a,b]);
+          const pick=pairs[Math.floor(Math.random()*pairs.length)];
+          pair=[{candidate:ranking[pick[0]],choiceRank:2,realRank:pick[0]+1},{candidate:ranking[pick[1]],choiceRank:3,realRank:pick[1]+1}];
         }
-        // Si la phase a changé pendant le chargement (20h / minuit), on relance proprement.
+        // Si le cycle a changé pendant le chargement (21h nouveau duel), la paire récupérée
+        // appartient à l'ancien cycle : on relance proprement pour la nouvelle paire.
         const after=parisNow();
-        state.pair=pair;state.date=after.date;state.phase=after.phase;
+        if(after.cycle!==now.cycle){
+          state.pair=null;state.date=after.cycle;state.phase=after.phase;state.results=null;
+          render();setTimeout(function(){load(true);},0);return;
+        }
+        state.pair=pair;state.date=after.cycle;state.phase=after.phase;
         if(after.phase==='results'){
           state.results=null;state.resultsUnavailable=false;
           try{
@@ -2920,7 +2949,9 @@
     load(false);
     setInterval(function(){
       const now=parisNow();
-      if(now.date!==state.date||now.phase!==state.phase)load(true);
+      if(now.cycle!==state.date||now.phase!==state.phase){load(true);return;}
+      const cd=document.getElementById('lmDuelCountdown');
+      if(cd)cd.textContent=duelCountdown(now);
     },30000);
   })();
   // MOG ARENA : progression (comparaison locale jour précédent) + duel du jour
