@@ -661,6 +661,7 @@
   </div>
   <button type="button" class="btn btn-primary" id="adminRefreshBtn">Actualiser</button>
   <div id="adminMogPending"></div>
+  <div id="adminMogRejected" style="margin-top:22px;"></div>
   <div id="adminMogScores" style="margin-top:22px;"></div>
   <div id="adminContent" style="margin-top:16px;">
     <p class="block-sub">Chargement des statistiques…</p>
@@ -799,7 +800,7 @@
     const activeTab = document.querySelector('.tab-btn.active');
     if(activeTab) activeTab.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
     window.scrollTo(0,0);
-    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogScores === 'function') loadMogScores(); }
+    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogRejected === 'function') loadMogRejected(); if(typeof loadMogScores === 'function') loadMogScores(); }
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
     if(id === 'profil' && typeof loadMyProfile === 'function') loadMyProfile();
     if(id === 'actus' && typeof loadActus === 'function') loadActus();
@@ -1762,6 +1763,38 @@
       if(error) alert('Erreur lors du refus : ' + error.message);
       else if(!upd || !upd.length) alert('Refus non enregistré : la base a refusé la modification (droits admin ?).');
       loadMogPending();
+      loadMogRejected();
+    }));
+  }
+
+
+  async function loadMogRejected(){
+    const box = document.getElementById('adminMogRejected');
+    if(!box || !isAdmin()){ if(box) box.innerHTML = ''; return; }
+    const { data, error } = await sb.from('mog_candidates')
+      .select('id, pseudo, profile_photo_url, photo1_url, created_at')
+      .eq('status', 'rejected')
+      .order('created_at', { ascending: false });
+    if(error){ box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">❌ Candidatures refusées</h3><div class="admin-error">Impossible de charger les candidatures refusées : ' + escapeHtml(error.message || '') + '</div>'; return; }
+    if(!data || !data.length){ box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">❌ Candidatures refusées</h3><p class="block-sub">Aucune candidature refusée.</p>'; return; }
+    box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">❌ Candidatures refusées (' + data.length + ')</h3>' +
+      '<p class="block-sub">Réévalue une candidature refusée pour la remettre dans les inscriptions à valider.</p>' +
+      data.map(c =>
+        '<div class="mog-pending-row"><img src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo de profil" style="border-radius:50%;">' +
+        '<div style="flex:1;min-width:0;"><b style="overflow-wrap:anywhere;">' + escapeHtml(c.pseudo || '') + '</b><small style="display:block;color:var(--text-dim);">Candidature du ' + escapeHtml(new Date(c.created_at).toLocaleDateString('fr-FR')) + '</small></div>' +
+        '<button type="button" class="mog-vote up" data-mog-reevaluate="' + c.id + '" style="min-height:44px;">🔄 Réévaluer</button></div>'
+      ).join('');
+    box.querySelectorAll('[data-mog-reevaluate]').forEach(b => b.addEventListener('click', async ()=>{
+      b.disabled = true;
+      const { data: upd, error } = await sb.from('mog_candidates')
+        .update({ status: 'pending' })
+        .eq('id', Number(b.dataset.mogReevaluate))
+        .eq('status', 'rejected')
+        .select('id');
+      if(error) alert('Erreur lors de la réévaluation : ' + error.message);
+      else if(!upd || !upd.length) alert('Réévaluation non enregistrée : la base a refusé la modification (droits admin ?).');
+      loadMogPending();
+      loadMogRejected();
     }));
   }
 
@@ -1865,7 +1898,7 @@
   function updateAuthUI(){
     const adminTabBtn = document.getElementById('adminTabBtn');
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
-    if(isAdmin()){ loadMogPending(); loadMogScores(); }
+    if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); }
     if(currentUser){ syncProfile(); }
     updateVisit();
     if(currentUser){
