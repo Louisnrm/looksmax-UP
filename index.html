@@ -956,7 +956,7 @@
 <section class="block">
   <div class="block-tag">Mon compte</div>
   <div class="block-title">👤 Mon Profil</div>
-  <p class="block-sub">Gère ton profil Mog Arena : ajoute autant de photos et vidéos que tu veux, elles s'afficheront dans ta galerie quand on clique sur ton profil dans le classement.</p>
+  <p class="block-sub">Gère ton profil Mog Arena : change ta photo de profil, et ajoute autant de photos et vidéos que tu veux dans ta galerie, visible quand on clique sur ton profil dans le classement.</p>
   <div id="myProfileBox"><p class="block-sub">Chargement de ton profil…</p></div>
 </section>
 </div>
@@ -1771,16 +1771,119 @@
     const statusLabel = cand.status === 'approved' ? '✅ Dans le classement' : (cand.status === 'pending' ? '⏳ En attente de validation' : '❌ Refusé');
     box.innerHTML =
       '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' +
-      '<img src="' + escapeHtml(safeUrl(cand.profile_photo_url) || safeUrl(cand.photo1_url) || '/icon-192.png') + '" alt="Photo de profil" style="width:110px;height:110px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.6);">' +
+      '<img id="mpProfilePhotoImg" src="' + escapeHtml(safeUrl(cand.profile_photo_url) || safeUrl(cand.photo1_url) || '/icon-192.png') + '" alt="Photo de profil" style="width:110px;height:110px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.6);">' +
       '<div><div style="font-family:Sora,sans-serif;font-size:24px;font-weight:800;">' + escapeHtml(cand.pseudo || 'Chad') + '</div>' +
       (cand.nickname ? '<div class="mog-nickname">« ' + escapeHtml(cand.nickname) + ' »</div>' : '') +
       '<p class="block-sub" style="margin:6px 0 0;">' + statusLabel + ' · Score : ' + formatScore(cand.score) + '</p></div></div>' +
+      '<button type="button" class="mog-add-media" id="mpChangePhotoBtn">📸 Changer ma photo de profil</button>' +
+      '<input type="file" id="mpChangePhotoInput" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" style="display:none;">' +
+      '<div id="mpChangePhotoPreview" style="display:none;margin-top:14px;text-align:center;">' +
+        '<img id="mpChangePhotoPreviewImg" alt="Aperçu de ta nouvelle photo de profil" style="width:140px;height:140px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.8);">' +
+        '<p class="block-sub" style="margin:8px 0;">Voilà ta nouvelle photo de profil. Elle remplacera l\'actuelle partout : profil, classement, duel et carte partageable.</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">' +
+          '<button type="button" class="mog-add-media" id="mpChangePhotoConfirm" style="width:auto;margin-top:0;padding:13px 20px;">✅ Valider cette photo</button>' +
+          '<button type="button" class="mog-add-media" id="mpChangePhotoCancel" style="width:auto;margin-top:0;padding:13px 20px;background:rgba(255,255,255,.08);">Annuler</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="block-sub" id="mpChangePhotoStatus" style="text-align:center;margin-top:8px;"></p>' +
       '<button type="button" class="mog-add-media" id="mpAddBtn">➕ Ajouter des photos / vidéos (sans limite)</button>' +
       '<input type="file" id="mpAddInput" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple style="display:none;">' +
       '<p class="block-sub" id="mpStatus" style="text-align:center;margin-top:8px;"></p>' +
       '<h4 style="font-family:Sora,sans-serif;margin:20px 0 4px;">📸 Ma galerie</h4>' +
       '<p class="block-sub" id="mpGallerySub">Chargement…</p>' +
       '<div class="mog-gallery" id="mpGallery"></div>';
+    // ====== Changer sa photo de profil (V46.5) ======
+    // Upload dans son propre dossier mog-photos, puis RPC serveur
+    // change_my_profile_photo : sa propre candidature uniquement.
+    const changeBtn = document.getElementById('mpChangePhotoBtn');
+    const changeInput = document.getElementById('mpChangePhotoInput');
+    const changePreview = document.getElementById('mpChangePhotoPreview');
+    const changePreviewImg = document.getElementById('mpChangePhotoPreviewImg');
+    const changeConfirm = document.getElementById('mpChangePhotoConfirm');
+    const changeCancel = document.getElementById('mpChangePhotoCancel');
+    const changeStatus = document.getElementById('mpChangePhotoStatus');
+    const ownerUserId = currentUser.id;
+    const ownerCandId = cand.id;
+    let pendingPhotoFile = null;
+    let pendingPhotoChecked = null;
+    let pendingPreviewUrl = '';
+    function clearPendingPhoto(){
+      pendingPhotoFile = null;
+      pendingPhotoChecked = null;
+      if(pendingPreviewUrl){ URL.revokeObjectURL(pendingPreviewUrl); pendingPreviewUrl = ''; }
+      changePreviewImg.removeAttribute('src');
+      changePreview.style.display = 'none';
+      changeInput.value = '';
+    }
+    changeBtn.addEventListener('click', ()=>changeInput.click());
+    changeCancel.addEventListener('click', ()=>{
+      clearPendingPhoto();
+      changeStatus.textContent = '';
+    });
+    changeInput.addEventListener('change', ()=>{
+      const file = changeInput.files && changeInput.files[0];
+      if(!file) return;
+      let checked;
+      try{ checked = validateMediaFile(file, false); }
+      catch(err){ clearPendingPhoto(); changeStatus.textContent = '⚠️ ' + err.message; return; }
+      if(file.size > 15 * 1024 * 1024){
+        clearPendingPhoto();
+        changeStatus.textContent = '⚠️ Photo trop lourde : 15 Mo maximum.';
+        return;
+      }
+      pendingPhotoFile = file;
+      pendingPhotoChecked = checked;
+      if(pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);
+      pendingPreviewUrl = URL.createObjectURL(file);
+      changePreviewImg.src = pendingPreviewUrl;
+      changePreview.style.display = 'block';
+      changeStatus.textContent = '';
+    });
+    changeConfirm.addEventListener('click', async ()=>{
+      if(!pendingPhotoFile || !pendingPhotoChecked) return;
+      if(!currentUser || currentUser.id !== ownerUserId){
+        clearPendingPhoto();
+        changeStatus.textContent = '⚠️ Compte changé : reconnecte-toi et réessaie.';
+        return;
+      }
+      changeBtn.disabled = true;
+      changeConfirm.disabled = true;
+      changeCancel.disabled = true;
+      changeConfirm.textContent = '⏳ Envoi en cours…';
+      try{
+        const path = ownerUserId + '/profile-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + pendingPhotoChecked.ext;
+        const up = await sb.storage.from('mog-photos').upload(path, pendingPhotoFile, { contentType: pendingPhotoChecked.mime });
+        if(up.error) throw up.error;
+        const publicUrl = sb.storage.from('mog-photos').getPublicUrl(path).data.publicUrl;
+        if(!safeUrl(publicUrl)) throw new Error('URL de la nouvelle photo invalide.');
+        // RPC serveur : ne peut modifier que profile_photo_url de sa propre
+        // candidature (auth.uid()), jamais statut/score/pseudo/email, ni autrui.
+        const upd = await sb.rpc('change_my_profile_photo', { p_url: publicUrl });
+        if(upd.error) throw upd.error;
+        if(!upd.data || upd.data.length !== 1 || String(upd.data[0].candidate_id) !== String(ownerCandId) || upd.data[0].new_profile_photo_url !== publicUrl){
+          throw new Error('Changement refusé par la base de données. Ta photo actuelle est conservée, contacte un admin si ça continue.');
+        }
+        cand.profile_photo_url = publicUrl;
+        const mainImg = document.getElementById('mpProfilePhotoImg');
+        if(mainImg) mainImg.src = publicUrl;
+        if(mogModalCandidate && String(mogModalCandidate.id) === String(ownerCandId)){
+          mogModalCandidate.profile_photo_url = publicUrl;
+        }
+        clearPendingPhoto();
+        changeStatus.textContent = '✅ Photo de profil changée ! Elle est à jour dans ton profil et dans le classement.';
+        // Classement, modal, duel et carte partageable relisent profile_photo_url :
+        // on recharge le classement tout de suite, le reste au prochain affichage.
+        if(typeof loadMogArena === 'function') loadMogArena();
+      }catch(err){
+        changeStatus.textContent = '⚠️ Erreur : ' + (err.message || err) + ' Ta photo actuelle est conservée.';
+      }finally{
+        changeBtn.disabled = false;
+        changeConfirm.disabled = false;
+        changeCancel.disabled = false;
+        changeConfirm.textContent = '✅ Valider cette photo';
+      }
+    });
+
     const btn = document.getElementById('mpAddBtn');
     const input = document.getElementById('mpAddInput');
     btn.addEventListener('click', ()=>input.click());
