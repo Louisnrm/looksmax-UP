@@ -2271,7 +2271,7 @@
     const list=document.getElementById('mogRankList');
     if(list&&list.children.length>2&&!document.getElementById('lmDuel')){
       const duel=document.createElement('div');duel.className='lm-card lm-gold';duel.id='lmDuel';duel.style.cursor='default';
-      duel.innerHTML='<div class="lm-title" style="text-align:center;">⚔️ DUEL DU JOUR</div><p class="block-sub" id="lmDuelText" style="text-align:center;">Qui mog qui ? Vote pour ton préféré !</p><div id="lmDuelGrid" style="display:flex;gap:14px;align-items:stretch;justify-content:center;margin-top:14px;"></div>';
+      duel.innerHTML='<div class="lm-title" style="text-align:center;">⚔️ DUEL DU JOUR</div><p class="block-sub" id="lmDuelText" style="text-align:center;">Qui mog qui ? Vote pour ton préféré !</p><div id="lmDuelGrid" style="display:flex;gap:8px;align-items:stretch;justify-content:center;margin-top:12px;width:100%;box-sizing:border-box;"></div>';
       list.after(duel);
       (async function(){
         try{
@@ -2281,12 +2281,12 @@
             const c=r.data[idx];const rank=idx+1;
             if(idx===2){const vs=document.createElement('div');vs.textContent='VS';vs.style.cssText='align-self:center;font-family:Sora,sans-serif;font-weight:800;font-size:24px;color:#ffd54f;text-shadow:0 0 14px rgba(255,193,7,.7);';grid.appendChild(vs);}
             const card=document.createElement('div');
-            card.style.cssText='flex:1;max-width:240px;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:10px;text-align:center;box-shadow:0 0 24px rgba(124,77,255,.25);';
+            card.style.cssText='flex:1 1 0;min-width:0;max-width:240px;box-sizing:border-box;overflow:hidden;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:10px;text-align:center;box-shadow:0 0 24px rgba(124,77,255,.25);';
             card.innerHTML='<img src="'+escapeHtml(c.profile_photo_url||'')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
-              "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:16px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>#"+rank+' '+escapeHtml(c.pseudo)+'</div>' +
+              "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:14px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>#"+rank+' '+escapeHtml(c.pseudo)+'</div>' +
               (c.nickname?'<div class="mog-nickname">« '+escapeHtml(c.nickname)+' »</div>':'') +
               "<p class='block-sub' style='margin:3px 0 8px;font-size:14px;'>Score : "+c.score+'</p>';
-            const b=document.createElement('button');b.textContent='⚔️ Voter pour '+c.pseudo;
+            const b=document.createElement('button');b.textContent='⚔️ Voter';
             b.style.cssText='background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:8px 10px;font-weight:800;cursor:pointer;width:100%;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
             b.addEventListener('click',async function(){
               if(!currentUser){alert('Connecte-toi pour voter au duel.');return;}
