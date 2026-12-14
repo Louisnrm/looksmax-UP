@@ -168,9 +168,15 @@
   .author-name{color:#fff; font-weight:700;}
   .author-name.admin{color:#9d7bff;}
   .true-chad-crown{font-size:1.35em;margin-left:6px;vertical-align:-3px;filter:drop-shadow(0 0 6px rgba(255,213,74,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.6));}
+  .mog-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .mog-gallery figure{margin:0;position:relative}
+  .mog-gallery img,.mog-gallery video{width:100%;border-radius:14px;display:block;background:#000}
+  .mog-media-del{position:absolute;top:6px;right:6px;border:none;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;padding:4px 10px;cursor:pointer;font-size:13px}
+  .mog-add-media{display:block;width:100%;margin-top:14px;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
   .mog-nickname{font-size:13px;font-style:italic;color:#b79cff;margin-top:1px}
   .reign-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f5b301);color:#4a3200;font-size:12px;font-weight:800;vertical-align:middle;box-shadow:0 0 10px rgba(245,179,1,.55);white-space:nowrap}
   .reign-badge.small{font-size:11px;padding:1px 7px}
+  .reign-badge.past{background:rgba(245,179,1,.12);color:#c9a84c;box-shadow:none;border:1px solid rgba(245,179,1,.25);font-size:11px;padding:1px 8px;opacity:.8}
   .true-chad-badge{display:inline-block;background:linear-gradient(90deg,#ffe082,#ffd54a,#ffb300);color:#111;font-weight:900;font-size:15px;letter-spacing:.5px;border:2px solid #fff3c4;border-radius:999px;padding:5px 16px;margin-top:6px;box-shadow:0 0 18px rgba(255,213,74,.75),0 4px 14px rgba(0,0,0,.45);}
   .founder-badge{
     display:inline-flex;
@@ -706,6 +712,10 @@
     <p class="mog-modal-sub" id="mogModalSub"></p>
     <figure><img id="mogModalPhoto1" alt="Photo 1"><figcaption>Photo 1 — sans filtre</figcaption></figure>
     <figure><img id="mogModalPhoto2" alt="Photo 2"><figcaption>Photo 2</figcaption></figure>
+    <h4 style="font-family:Sora,sans-serif;margin:18px 0 4px;">📸 Galerie du profil</h4>
+    <p class="mog-modal-sub" id="mogGallerySub">Photos et vidéos ajoutées par le membre, sans limite.</p>
+    <div class="mog-gallery" id="mogGallery"></div>
+    <div id="mogAddMediaBox"></div>
   </div>
 </div>
 
@@ -849,17 +859,24 @@
 
   let mogTop1UserId = null;
   let mogReignDaysByUser = {};
-  function reignDaysFromRows(rows){
-    const totals = {};
+  function parisDayNumber(ts){
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts));
+    const [y, m, d] = parts.split('-').map(Number);
+    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  }
+  function reignDaysFromRows(rows, keyOf){
+    const dates = {};
     (rows || []).forEach(r=>{
       const start = new Date(r.started_at).getTime();
       const end = r.ended_at ? new Date(r.ended_at).getTime() : Date.now();
       if(!isFinite(start) || !isFinite(end)) return;
-      const key = r.user_id || ('c' + r.candidate_id);
-      totals[key] = (totals[key] || 0) + Math.max(0, end - start);
+      const key = keyOf(r);
+      if(!dates[key]) dates[key] = new Set();
+      const first = parisDayNumber(start), last = parisDayNumber(end);
+      for(let d = first; d <= last && d - first < 3650; d++) dates[key].add(d);
     });
     const days = {};
-    Object.keys(totals).forEach(k=>{ days[k] = Math.floor(totals[k] / 86400000) + 1; });
+    Object.keys(dates).forEach(k=>{ days[k] = dates[k].size; });
     return days;
   }
   async function refreshMogReigns(){
@@ -867,20 +884,24 @@
     try{
       const { data, error } = await sb.from('mog_reigns').select('candidate_id, user_id, started_at, ended_at');
       if(error) throw error;
-      mogReignDaysByUser = reignDaysFromRows(data);
+      mogReignDaysByUser = reignDaysFromRows(data, r => r.user_id || ('c' + r.candidate_id));
       return data || [];
     }catch(e){ return null; }
   }
-  function reignBadgeHtml(days, small){
+  function reignBadgeHtml(days, small, isCurrent){
     if(!days) return '';
-    return '<span class="reign-badge' + (small ? ' small' : '') + '" title="Temps passé en top 1">👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne</span>';
+    const cls = 'reign-badge' + (small ? ' small' : '') + (isCurrent ? '' : ' past');
+    const label = isCurrent
+      ? '👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne'
+      : '👑 a régné ' + days + (days > 1 ? ' jours' : ' jour');
+    return '<span class="' + cls + '" title="Temps passé en top 1">' + label + '</span>';
   }
   function renderAuthorName(name, isFounder, userId){
     const safeName = escapeHtml(name || '');
     if(isFounder){
-      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true);
+      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true, userId && userId === mogTop1UserId);
     }
-    return '<span class="author-name">' + safeName + '</span>' + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true);
+    return '<span class="author-name">' + safeName + '</span>' + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true, userId && userId === mogTop1UserId);
   }
 
   async function isBannedUser(user){
@@ -1172,13 +1193,89 @@
     loadMogArena();
   }
 
+  let mogModalCandidate = null;
+  async function loadMogGallery(c){
+    const gallery = document.getElementById('mogGallery');
+    const sub = document.getElementById('mogGallerySub');
+    const addBox = document.getElementById('mogAddMediaBox');
+    const isMine = currentUser && c.user_id === currentUser.id;
+    gallery.innerHTML = '<p class="block-sub">Chargement de la galerie…</p>';
+    if(isMine){
+      addBox.innerHTML = '<button type="button" class="mog-add-media" id="mogAddMediaBtn">➕ Ajouter des photos / vidéos (sans limite)</button>' +
+        '<input type="file" id="mogAddMediaInput" accept="image/*,video/*" multiple style="display:none;">' +
+        '<p class="block-sub" id="mogAddMediaStatus" style="text-align:center;margin-top:8px;"></p>';
+      const btn = document.getElementById('mogAddMediaBtn');
+      const input = document.getElementById('mogAddMediaInput');
+      btn.addEventListener('click', ()=>input.click());
+      input.addEventListener('change', async ()=>{
+        const status = document.getElementById('mogAddMediaStatus');
+        const files = Array.from(input.files || []);
+        if(!files.length) return;
+        btn.disabled = true;
+        let done = 0;
+        for(const file of files){
+          const isVideo = file.type.startsWith('video/');
+          const maxSize = isVideo ? 50 * 1024 * 1024 : 15 * 1024 * 1024;
+          if(file.size > maxSize){ status.textContent = '⚠️ ' + file.name + ' trop lourd (max ' + (isVideo ? '50' : '15') + ' Mo par fichier).'; continue; }
+          status.textContent = '⏳ Envoi ' + (done + 1) + '/' + files.length + '…';
+          try{
+            const ext = (file.name.split('.').pop() || (isVideo ? 'mp4' : 'jpg')).toLowerCase();
+            const path = currentUser.id + '/gallery-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+            const up = await sb.storage.from('mog-photos').upload(path, file, { contentType: file.type });
+            if(up.error) throw up.error;
+            const pub = sb.storage.from('mog-photos').getPublicUrl(path);
+            const ins = await sb.from('mog_media').insert({ candidate_id: c.id, user_id: currentUser.id, url: pub.data.publicUrl, media_type: isVideo ? 'video' : 'photo' });
+            if(ins.error) throw ins.error;
+            done++;
+          }catch(err){ status.textContent = '⚠️ Erreur : ' + (err.message || err); }
+        }
+        status.textContent = done ? '✅ ' + done + ' média(s) ajouté(s) à ton profil !' : status.textContent;
+        btn.disabled = false;
+        input.value = '';
+        loadMogGallery(c);
+      });
+    } else {
+      addBox.innerHTML = '';
+    }
+    try{
+      const { data, error } = await sb.from('mog_media')
+        .select('id, url, media_type, created_at')
+        .eq('candidate_id', c.id)
+        .order('created_at', { ascending: false });
+      if(error) throw error;
+      if(!data || !data.length){
+        gallery.innerHTML = '';
+        sub.textContent = isMine ? 'Ta galerie est vide : ajoute autant de photos et vidéos que tu veux 👇' : 'Aucune photo ou vidéo ajoutée pour le moment.';
+        return;
+      }
+      sub.textContent = data.length + ' photo(s) / vidéo(s) dans sa galerie.';
+      gallery.innerHTML = data.map(m =>
+        '<figure>' + (m.media_type === 'video'
+          ? '<video src="' + escapeHtml(m.url) + '" controls playsinline preload="metadata"></video>'
+          : '<img src="' + escapeHtml(m.url) + '" alt="Photo du profil" loading="lazy">') +
+        ((isMine || isAdmin()) ? '<button type="button" class="mog-media-del" data-media-del="' + m.id + '">🗑️</button>' : '') +
+        '</figure>'
+      ).join('');
+      gallery.querySelectorAll('[data-media-del]').forEach(b => b.addEventListener('click', async ()=>{
+        if(!confirm('Supprimer ce média de ton profil ?')) return;
+        const { error } = await sb.from('mog_media').delete().eq('id', Number(b.dataset.mediaDel));
+        if(error) alert('Erreur : ' + error.message);
+        loadMogGallery(c);
+      }));
+    }catch(err){
+      gallery.innerHTML = '';
+      sub.textContent = 'Galerie bientôt disponible.';
+    }
+  }
   function openMogProfile(c){
+    mogModalCandidate = c;
     document.getElementById('mogModalName').textContent = c.pseudo || 'Chad';
-    document.getElementById('mogModalSub').textContent = 'Score : ' + (Number(c.score) || 0);
+    document.getElementById('mogModalSub').textContent = 'Score : ' + (Number(c.score) || 0) + (c.nickname ? ' · « ' + c.nickname + ' »' : '');
     document.getElementById('mogModalPhoto1').src = c.photo1_url;
     document.getElementById('mogModalPhoto2').src = c.photo2_url;
     document.getElementById('mogModal').classList.add('open');
     document.getElementById('mogModal').scrollTop = 0;
+    loadMogGallery(c);
   }
   const mogModalClose = document.getElementById('mogModalClose');
   if(mogModalClose) mogModalClose.addEventListener('click', ()=>document.getElementById('mogModal').classList.remove('open'));
@@ -1245,16 +1342,7 @@
       }
       mogTop1UserId = data.length ? data[0].user_id : null;
       const reignRows = await refreshMogReigns();
-      const reignDaysByCandidate = {};
-      if(reignRows){
-        const totals = {};
-        reignRows.forEach(r=>{
-          const start = new Date(r.started_at).getTime();
-          const end = r.ended_at ? new Date(r.ended_at).getTime() : Date.now();
-          totals[r.candidate_id] = (totals[r.candidate_id] || 0) + Math.max(0, end - start);
-        });
-        Object.keys(totals).forEach(k=>{ reignDaysByCandidate[k] = Math.floor(totals[k] / 86400000) + 1; });
-      }
+      const reignDaysByCandidate = reignRows ? reignDaysFromRows(reignRows, r => r.candidate_id) : {};
       list.innerHTML = '';
       data.forEach((c, i)=>{
         const row = document.createElement('div');
@@ -1265,7 +1353,7 @@
         row.innerHTML =
           '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
           '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(c.profile_photo_url || c.photo1_url) + '" alt="Photo de profil">' +
-           '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0)) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
+           '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0), false, i === 0) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
           (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + (Number(c.score) || 0) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
           '<div class="mog-votes">' +
           '<button type="button" class="mog-vote up' + (myUp ? ' used-up' : '') + '" data-mog-up="' + c.id + '"' + ((upUsed || isMe) ? ' disabled' : '') + '>▲ Monter</button>' +
