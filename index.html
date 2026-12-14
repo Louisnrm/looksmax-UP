@@ -365,6 +365,73 @@
   .actus-body{color:var(--text-dim);font-size:15px;line-height:1.55;white-space:pre-wrap;}
   .actus-source{display:inline-block;margin-top:10px;color:var(--violet);font-weight:700;font-size:14px;}
   .admin-score-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;}
+.formation-wrap{max-width:760px;margin:0 auto;display:grid;gap:16px;min-width:0;}
+.formation-hero{position:relative;overflow:hidden;text-align:center;background:radial-gradient(ellipse 520px 300px at 50% -20%,rgba(255,213,79,.28),transparent 70%),linear-gradient(160deg,#241743,#171320 65%);border:1px solid #8a6400;border-radius:24px;padding:34px 20px 28px;box-shadow:0 18px 44px rgba(0,0,0,.35);}
+.formation-hero::after{content:"";position:absolute;inset:auto -30% -55% -30%;height:180px;background:radial-gradient(ellipse at center,rgba(124,92,255,.35),transparent 70%);pointer-events:none;}
+.formation-lock{font-size:54px;line-height:1;filter:drop-shadow(0 0 18px rgba(255,213,79,.55));}
+.formation-badge{display:inline-block;margin:14px 0 10px;background:linear-gradient(135deg,#8a6400,#ffc107);color:#241a00;font-family:'Sora',sans-serif;font-weight:800;font-size:12px;letter-spacing:.14em;padding:7px 14px;border-radius:999px;}
+.formation-hero h2{font-family:'Sora',sans-serif;font-size:clamp(28px,8vw,42px);line-height:1.08;overflow-wrap:anywhere;}
+.formation-hero h2 span{background:linear-gradient(90deg,#ffd54f,#fff3c4,#c79100);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.formation-hero p{color:#cfc6e8;max-width:540px;margin:14px auto 0;font-size:15.5px;}
+.formation-price-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px;position:relative;z-index:1;}
+.formation-price{font-family:'Sora',sans-serif;font-size:46px;font-weight:800;color:#ffd54f;line-height:1;}
+.formation-price small{display:block;font-size:12px;color:#cfc6e8;letter-spacing:.08em;text-transform:uppercase;margin-top:5px;}
+.formation-oldprice{color:var(--text-dim);text-decoration:line-through;font-weight:700;}
+.formation-paypal{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin-top:18px;background:linear-gradient(135deg,#0070e0,#003087);color:#fff;border:1px solid #4da3ff;border-radius:16px;font-family:'Sora',sans-serif;font-weight:800;font-size:17px;text-decoration:none;box-shadow:0 12px 30px rgba(0,112,224,.35);position:relative;z-index:1;padding:14px 16px;text-align:center;}
+.formation-paypal:active{transform:scale(.98);}
+.formation-note{font-size:12.5px;color:#b8add6;margin-top:10px;position:relative;z-index:1;}
+.formation-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 18px;min-width:0;}
+.formation-card h3{font-family:'Sora',sans-serif;font-size:21px;margin-bottom:8px;overflow-wrap:anywhere;}
+.formation-card>p{color:var(--text-dim);font-size:14.5px;}
+.formation-lifetime{margin-top:18px;background:linear-gradient(135deg,rgba(255,193,7,.16),rgba(124,92,255,.14));border:1px solid #8a6400;border-radius:16px;padding:16px;text-align:center;position:relative;z-index:1;}
+.formation-lifetime b{display:block;font-family:'Sora',sans-serif;font-size:19px;color:#ffd54f;overflow-wrap:anywhere;}
+.formation-lifetime span{display:block;color:#e8e1ff;font-size:13.5px;margin-top:5px;}
+.formation-story{display:grid;gap:12px;margin-top:14px;}
+.formation-story p{color:var(--text-dim);font-size:15px;line-height:1.65;}
+.formation-story p b{color:var(--text);}
+.formation-line{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line);min-width:0;}
+.formation-line:last-child{border-bottom:none;padding-bottom:2px;}
+.formation-line .ico{flex:0 0 auto;font-size:26px;line-height:1.2;}
+.formation-line b{display:block;font-family:'Sora',sans-serif;font-size:16px;overflow-wrap:anywhere;}
+.formation-line span{color:var(--text-dim);font-size:14px;}
+.formation-quote{margin-top:16px;background:linear-gradient(160deg,#241743,#171320);border:1px solid #8a6400;border-radius:18px;padding:22px 18px;text-align:center;}
+.formation-quote b{font-family:'Sora',sans-serif;font-size:21px;line-height:1.3;color:#ffd54f;display:block;overflow-wrap:anywhere;}
+.formation-quote span{color:#cfc6e8;font-size:14px;display:block;margin-top:8px;}
+.formation-checks{display:grid;gap:10px;margin-top:16px;}
+.formation-check{display:flex;gap:11px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;}
+.formation-check .tick{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:rgba(61,220,132,.16);color:#3ddc84;display:flex;align-items:center;justify-content:center;font-weight:800;}
+.formation-check.no .tick{background:rgba(224,122,122,.14);color:#e07a7a;}
+.formation-check b{display:block;overflow-wrap:anywhere;}
+.formation-check span{color:var(--text-dim);font-size:13.5px;}
+.formation-steps{display:grid;gap:12px;margin-top:16px;}
+.formation-step{display:flex;gap:14px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0;}
+.formation-step-num{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#c79100,#ffd54f);color:#241a00;display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-weight:800;font-size:19px;}
+.formation-step b{display:block;font-family:'Sora',sans-serif;overflow-wrap:anywhere;}
+.formation-step p{color:var(--text-dim);font-size:13.5px;margin-top:3px;}
+.formation-faq{display:grid;gap:10px;margin-top:16px;}
+.formation-faq details{background:var(--surface-2);border:1px solid var(--line);border-radius:15px;padding:0 16px;}
+.formation-faq summary{cursor:pointer;list-style:none;font-family:'Sora',sans-serif;font-weight:700;padding:16px 0;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;overflow-wrap:anywhere;}
+.formation-faq summary::-webkit-details-marker{display:none;}
+.formation-faq summary::after{content:"+";color:#ffd54f;font-size:24px;line-height:1;flex:0 0 auto;}
+.formation-faq details[open] summary::after{content:"−";}
+.formation-faq details p{color:var(--text-dim);font-size:14px;padding:0 0 16px;}
+.formation-final{text-align:center;background:radial-gradient(ellipse 480px 260px at 50% -20%,rgba(255,213,79,.25),transparent 70%),linear-gradient(160deg,#241743,#171320);border:1px solid #8a6400;border-radius:24px;padding:30px 20px;}
+.formation-final h3{font-family:'Sora',sans-serif;font-size:27px;line-height:1.15;}
+.formation-final p{color:#cfc6e8;margin-top:10px;font-size:14.5px;}
+
+.formation-access{border-color:#3ddc84;background:linear-gradient(160deg,rgba(61,220,132,.14),rgba(124,92,255,.12));}
+.formation-access-status{background:rgba(124,92,255,.14);border:1px solid rgba(157,123,255,.5);border-radius:16px;padding:15px 16px;color:#e8e1ff;font-size:14.5px;overflow-wrap:anywhere;}
+.formation-home-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:14px;background:linear-gradient(135deg,#c79100,#ffd54f);color:#241a00;font-family:'Sora',sans-serif;font-weight:800;font-size:16px;cursor:pointer;padding:13px 16px;text-align:center;}
+.formation-admin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:10px;min-width:0;}
+.formation-admin-row b{overflow-wrap:anywhere;word-break:break-word;}
+.formation-admin-row small{display:block;color:var(--text-dim);margin-top:3px;overflow-wrap:anywhere;}
+.formation-admin-form{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;}
+.formation-admin-form input{flex:1 1 190px;min-width:0;min-height:48px;background:rgba(255,255,255,.07);border:1px solid rgba(157,123,255,.5);border-radius:12px;color:#fff;padding:11px 13px;font-size:16px;}
+.formation-admin-form button,.formation-remove-btn{min-height:48px;border-radius:12px;border:1px solid rgba(255,213,79,.65);background:rgba(255,193,7,.16);color:#ffe082;font-weight:800;cursor:pointer;padding:11px 15px;}
+.formation-remove-btn{border-color:rgba(224,122,122,.6);background:rgba(224,122,122,.12);color:#ffb3b3;}
+.formation-admin-msg{margin-top:11px;color:var(--text-dim);font-size:14px;overflow-wrap:anywhere;}
+@media(max-width:560px){.formation-card{padding:20px 15px;}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -756,6 +823,20 @@
   <div id="adminMogPending"></div>
   <div id="adminMogRejected" style="margin-top:22px;"></div>
   <div id="adminMogScores" style="margin-top:22px;"></div>
+
+  <div id="adminFormation" style="margin-top:22px;">
+    <div class="block-head" style="margin-bottom:8px;">
+      <div class="block-tag">Formation</div>
+      <div class="block-title">🎓 Accès Formation</div>
+      <p class="block-sub">Après vérification du paiement PayPal, débloque l'accès à vie avec le pseudo TikTok exact du membre.</p>
+    </div>
+    <div class="formation-admin-form">
+      <input type="text" id="formationGrantPseudo" placeholder="@pseudo exact du membre" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button type="button" id="formationGrantBtn">🔓 Débloquer l'accès</button>
+    </div>
+    <p class="formation-admin-msg" id="formationAdminMsg"></p>
+    <div id="formationAccessList"><p class="block-sub">Chargement des accès…</p></div>
+  </div>
   <div id="adminContent" style="margin-top:16px;">
     <p class="block-sub">Chargement des statistiques…</p>
   </div>
@@ -929,6 +1010,132 @@
 </section>
 </div>
 
+<div class="page" id="page-formation">
+<section class="block">
+  <div class="formation-wrap">
+
+    <div class="formation-hero">
+      <div class="formation-lock">🔐</div>
+      <div class="formation-badge">🔒 ACCÈS PRIVÉ · À VIE</div>
+      <h2>🎓 Formation<br><span>Looksmax UP</span></h2>
+      <p>Pas un truc que tu regardes une fois et que tu oublies. Un suivi jour après jour, jusqu'à ton ascension : on te suit, on te corrige, on te garde sur le chemin tant que tu n'as pas ascend.</p>
+      <div class="formation-lifetime">
+        <b>♾️ Accès à vie — tant que tu n'as pas ascend</b>
+        <span>Tu paies une fois. Ton accès reste ouvert, jour après jour, sans date de fin qui te presse.</span>
+      </div>
+      <div class="formation-price-row">
+        <div class="formation-price">5 €<small>Paiement unique · à vie</small></div>
+      </div>
+      <a class="formation-paypal" href="https://www.paypal.me/looksmaxUP/5EUR" target="_blank" rel="noopener">💳 Payer 5 € avec PayPal</a>
+      <p class="formation-note">Accès débloqué sur ton compte après vérification du paiement par un admin. Pas d'abonnement, pas de renouvellement : 5 € une seule fois, accès à vie.</p>
+    </div>
+
+
+    <div class="formation-access-status" id="formationAccessStatus" style="display:none;"></div>
+    <div class="formation-card formation-access" id="formationAccessBlock" style="display:none;">
+      <h3>🔓 Ton accès à vie est actif</h3>
+      <p>Bienvenue dans ton suivi. Ton accès reste ouvert à vie, tant que tu n'as pas ascend — et même après.</p>
+      <div class="formation-story">
+        <div class="formation-line"><span class="ico">🌅</span><div><b>Ton jour de suivi : quoi faire aujourd'hui</b><span>Commence simple : skincare matin, posture droite, eau, pas de sel, puis ce soir skincare, sommeil et validation de ta journée. Pas besoin de tout changer d'un coup : tiens la journée, puis recommence demain.</span></div></div>
+        <div class="formation-line"><span class="ico">📈</span><div><b>Valide dans ton Tracker</b><span>Coche tes habitudes du jour dans l'onglet Tracker. C'est ta preuve de régularité et le point de départ de chaque correction.</span></div></div>
+        <div class="formation-line"><span class="ico">📩</span><div><b>Envoie ta progression</b><span>Envoie ton pseudo exact et ta progression du moment dans Messages ou à un admin : ce que tu as tenu, ce qui bloque, et depuis quand.</span></div></div>
+        <div class="formation-line"><span class="ico">🧭</span><div><b>Reçois tes corrections</b><span>On ajuste ce qui bloque au fur et à mesure — routine, posture, cheveux, style, sommeil — sans pratiques dangereuses ni promesse de résultat garanti.</span></div></div>
+        <div class="formation-line"><span class="ico">👑</span><div><b>Jusqu'à ton ascension</b><span>Reviens chaque jour de suivi, valide, envoie ta progression et applique la correction suivante. On te suit tant que tu n'as pas ascend.</span></div></div>
+      </div>
+      <button type="button" class="formation-home-btn" data-goto="tracker">📈 Ouvrir mon Tracker</button>
+    </div>
+
+    <div class="formation-card">
+      <h3>♾️ Une formation à vie, pas un compte à rebours</h3>
+      <div class="formation-story">
+        <p>La plupart des formations te donnent un accès limité, puis te laissent seul. Ici, c'est l'inverse : <b>ton accès est à vie</b>. Tu avances à ton rythme, tu reviens quand tu veux, et le suivi continue <b>tant que tu n'as pas ascend</b>.</p>
+        <p>Ascend, ça veut dire quoi ? Que ta progression se voit, que tes habitudes sont en place, que tu n'as plus besoin qu'on te tienne la main chaque jour. En attendant ce moment-là, <b>on reste avec toi</b>.</p>
+        <p>Pas de pression, pas de « dépêche-toi avant que ça expire ». Le seul rythme qui compte, c'est le tien — et les jours de suivi sont là pour que tu ne lâches pas en route.</p>
+      </div>
+      <div class="formation-quote">
+        <b>« On te suit jusqu'à ton ascension. »</b>
+        <span>Accès à vie, suivi jour après jour, tant que tu n'as pas ascend.</span>
+      </div>
+    </div>
+
+    <div class="formation-card">
+      <h3>📅 Les jours de suivi, c'est quoi ?</h3>
+      <p>Le cœur de la formation, ce n'est pas de lire : c'est d'être suivi, jour après jour, jusqu'à ce que ça devienne naturel.</p>
+      <div class="formation-story">
+        <div class="formation-line"><span class="ico">🌅</span><div><b>Chaque jour, tu sais quoi faire</b><span>Des actions simples et claires pour la journée, sans te demander par où commencer ni quoi acheter.</span></div></div>
+        <div class="formation-line"><span class="ico">✅</span><div><b>Tu valides, on voit ta progression</b><span>Tes journées s'enchaînent dans ton suivi. Quand tu tiens, ça se voit. Quand tu décroches, on le voit aussi — et on te relance.</span></div></div>
+        <div class="formation-line"><span class="ico">🧭</span><div><b>On corrige au fur et à mesure</b><span>Routine, posture, cheveux, style, sommeil : on ajuste ce qui bloque au lieu de te laisser tourner en rond tout seul.</span></div></div>
+        <div class="formation-line"><span class="ico">🔥</span><div><b>On te garde motivé</b><span>Les jours sans envie font partie du chemin. Le suivi est là exactement pour ces jours-là, pour que tu ne lâches pas.</span></div></div>
+        <div class="formation-line"><span class="ico">👑</span><div><b>Jusqu'à ton ascension</b><span>Le suivi continue tant que tu n'as pas ascend. Et ton accès, lui, reste à vie, même après.</span></div></div>
+      </div>
+    </div>
+
+    <div class="formation-card">
+      <h3>✨ Ce que tu auras</h3>
+      <div class="formation-story">
+        <div class="formation-line"><span class="ico">🧴</span><div><b>Une routine claire</b><span>Quoi faire le matin, quoi faire le soir, dans quel ordre, sans acheter 15 produits inutiles.</span></div></div>
+        <div class="formation-line"><span class="ico">🗿</span><div><b>Présence et posture</b><span>Les réglages simples qui changent ta silhouette et ta façon d'occuper l'espace, travaillés jour après jour.</span></div></div>
+        <div class="formation-line"><span class="ico">💈</span><div><b>Cheveux et style</b><span>Choisir une coupe et des vêtements qui vont avec ton visage et ta morphologie, sans exploser ton budget.</span></div></div>
+        <div class="formation-line"><span class="ico">💤</span><div><b>Sommeil, eau, énergie</b><span>Les fondations invisibles qui se voient sur ton visage quand elles sont tenues dans la durée.</span></div></div>
+        <div class="formation-line"><span class="ico">🚫</span><div><b>Les erreurs à arrêter</b><span>Produits agressifs, routines copiées au hasard, excès : on te dit quoi stopper dès le premier jour de suivi.</span></div></div>
+        <div class="formation-line"><span class="ico">📈</span><div><b>Ton suivi au quotidien</b><span>Des jours de suivi enchaînés, compatibles avec ton Tracker Looksmax UP, pour transformer l'effort en habitude.</span></div></div>
+        <div class="formation-line"><span class="ico">♾️</span><div><b>Un accès à vie</b><span>Tu gardes l'accès pour toujours, tant que tu n'as pas ascend — et même après ton ascension.</span></div></div>
+      </div>
+    </div>
+
+    <div class="formation-card">
+      <h3>🎯 Pour qui c'est fait</h3>
+      <div class="formation-checks">
+        <div class="formation-check"><span class="tick">✓</span><div><b>Tu débutes et tu es perdu</b><span>Tu veux être guidé jour après jour au lieu de 200 vidéos contradictoires.</span></div></div>
+        <div class="formation-check"><span class="tick">✓</span><div><b>Tu commences fort, puis tu lâches</b><span>C'est exactement pour ça que les jours de suivi existent : on te tient jusqu'à ton ascension.</span></div></div>
+        <div class="formation-check"><span class="tick">✓</span><div><b>Tu veux avancer à ton rythme</b><span>Accès à vie : aucune date de fin, aucune pression, tu reviens quand tu veux.</span></div></div>
+        <div class="formation-check no"><span class="tick">✕</span><div><b>Tu cherches un résultat garanti</b><span>Personne ne peut te garantir une transformation. Ce qui est à vie, c'est ton accès et ton suivi — le reste dépend de ta régularité.</span></div></div>
+        <div class="formation-check no"><span class="tick">✕</span><div><b>Tu veux des pratiques dangereuses</b><span>Pas de conseils médicaux ni de pratiques extrêmes ici : que des habitudes saines et progressives.</span></div></div>
+      </div>
+    </div>
+
+    <div class="formation-card">
+      <h3>🔓 Comment débloquer ton accès à vie</h3>
+      <p>Trois étapes simples, sans créer un nouveau compte ailleurs.</p>
+      <div class="formation-steps">
+        <div class="formation-step"><div class="formation-step-num">1</div><div><b>Paie 5 € avec PayPal</b><p>Appuie sur le bouton PayPal de cette page et termine le paiement de 5 €, une seule fois.</p></div></div>
+        <div class="formation-step"><div class="formation-step-num">2</div><div><b>Envoie ta preuve et ton pseudo</b><p>Envoie la confirmation de paiement avec ton pseudo Looksmax UP exact dans Messages ou à un admin, pour qu'on retrouve ton compte.</p></div></div>
+        <div class="formation-step"><div class="formation-step-num">3</div><div><b>Un admin débloque ton accès</b><p>Après vérification, ta formation à vie se déverrouille sur ton compte et tes jours de suivi commencent.</p></div></div>
+      </div>
+      <div class="formation-story">
+        <p>🛡️ Vérification par un admin · 👤 Accès lié à ton pseudo · 📱 Suivi depuis le site, sur ton téléphone · ♾️ À vie, tant que tu n'as pas ascend.</p>
+      </div>
+    </div>
+
+    <div class="formation-card">
+      <h3>❓ Questions fréquentes</h3>
+      <div class="formation-faq">
+        <details><summary>C'est vraiment à vie ?</summary><p>Oui. Tu paies 5 € une seule fois et ton accès reste ouvert à vie, sans abonnement ni renouvellement. Le suivi continue tant que tu n'as pas ascend.</p></details>
+        <details><summary>C'est quoi, les jours de suivi ?</summary><p>Chaque jour, tu as tes actions à faire et tu valides ta journée. On suit ta progression, on corrige ce qui bloque et on te relance quand tu décroches, jour après jour.</p></details>
+        <details><summary>Jusqu'à quand dure le suivi ?</summary><p>Jusqu'à ton ascension : le moment où tes habitudes sont en place et où ta progression se voit. Tant que tu n'as pas ascend, on continue de te suivre. Et ton accès reste à vie même après.</p></details>
+        <details><summary>C'est un abonnement ou un paiement unique ?</summary><p>Un paiement unique de 5 €. Il n'y a pas d'abonnement mensuel pour cette formation, et ton accès ne s'arrête pas au bout d'un mois.</p></details>
+        <details><summary>Comment je paie ?</summary><p>Avec le bouton PayPal de cette page. Après le paiement, envoie ta preuve et ton pseudo Looksmax UP exact dans Messages ou à un admin.</p></details>
+        <details><summary>Quand est-ce que j'ai accès ?</summary><p>Après vérification de ton paiement par un admin. Garde ta confirmation PayPal jusqu'au déblocage, puis tes jours de suivi commencent.</p></details>
+        <details><summary>Je dois créer un autre compte ?</summary><p>Non. L'accès à vie est prévu pour ton compte Looksmax UP existant, celui de la communauté et de Mog Arena.</p></details>
+        <details><summary>Est-ce que le résultat est garanti ?</summary><p>Non, et méfie-toi de quiconque te le garantit. Ce qui est garanti ici, c'est ton accès à vie et ton suivi tant que tu n'as pas ascend. Tes résultats dépendent de ta régularité.</p></details>
+        <details><summary>Je peux partager mon accès ?</summary><p>Non. L'accès à vie est personnel et lié à ton pseudo. Le partage peut entraîner la fermeture de l'accès.</p></details>
+      </div>
+    </div>
+
+    <div class="formation-final">
+      <div class="formation-lock">👑</div>
+      <h3>Prêt à ascend ?</h3>
+      <p>Un seul paiement de 5 €, un accès à vie, et des jours de suivi jusqu'à ton ascension. Tant que tu n'as pas ascend, on reste avec toi.</p>
+      <div class="formation-price-row"><div class="formation-price">5 €<small>Paiement unique · à vie</small></div></div>
+      <a class="formation-paypal" href="https://www.paypal.me/looksmaxUP/5EUR" target="_blank" rel="noopener">💳 Payer 5 € avec PayPal</a>
+      <p class="formation-note">Après paiement : envoie ta preuve + ton pseudo exact. Un admin vérifie et débloque ton accès à vie.</p>
+    </div>
+
+  </div>
+</section>
+</div>
+</div>
+
 <footer>
   Looksmax UP · <a href="https://www.tiktok.com/@adam_mrc7" target="_blank" rel="noopener">@adam_mrc7</a> & <a href="https://www.tiktok.com/@louis_nrm" target="_blank" rel="noopener">@louis_nrm</a> sur TikTok · <a href="mailto:looksmaxup.support@gmail.com">looksmaxup.support@gmail.com</a>
 </footer>
@@ -943,6 +1150,7 @@
   <button type="button" class="tab-btn" data-goto="conseils"><span class="tab-icon">📋</span>Conseils</button>
   <button type="button" class="tab-btn" data-goto="diagnostic"><span class="tab-icon">🧭</span>Diagnostic</button>
   <button type="button" class="tab-btn" data-goto="tracker"><span class="tab-icon">📈</span>Tracker</button>
+  <button type="button" class="tab-btn" data-goto="formation"><span class="tab-icon">🎓</span>Formation</button>
   <button type="button" class="tab-btn" id="adminTabBtn" data-goto="admin" style="display:none;"><span class="tab-icon">🛡️</span>Admin</button>
 </div>
 
@@ -965,11 +1173,12 @@
     const activeTab = document.querySelector('.tab-btn.active');
     if(activeTab) activeTab.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
     window.scrollTo(0,0);
-    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogRejected === 'function') loadMogRejected(); if(typeof loadMogScores === 'function') loadMogScores(); }
+    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogRejected === 'function') loadMogRejected(); if(typeof loadMogScores === 'function') loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); }
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
     if(id === 'profil' && typeof loadMyProfile === 'function') loadMyProfile();
     if(id === 'actus' && typeof loadActus === 'function') loadActus();
     if(id === 'tracker' && typeof window.loadTracker === 'function') window.loadTracker();
+    if(id === 'formation' && typeof window.loadFormationAccess === 'function') window.loadFormationAccess();
     if(typeof updateVisit === 'function') updateVisit();
   }
   document.querySelectorAll('[data-goto]').forEach(el=>{
@@ -2064,7 +2273,8 @@
   function updateAuthUI(){
     const adminTabBtn = document.getElementById('adminTabBtn');
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
-    if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); }
+    if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); }
+    if(typeof window.loadFormationAccess === 'function') window.loadFormationAccess();
     if(currentUser){ syncProfile(); }
     if(typeof window.trackerAuthChanged === 'function') window.trackerAuthChanged();
     updateVisit();
@@ -2529,6 +2739,10 @@
   countCard.innerHTML='<div class="lm-title" id="lmCount">👑 … membres dans l\'arène</div><p class="block-sub">Rejoins le classement, Chad Ranking ouvert à tous →</p>';
   countCard.addEventListener('click',function(){showPage('mog');});
   newsCard.after(countCard);
+  const formationCard=document.createElement('div');formationCard.className='lm-card lm-gold';
+  formationCard.innerHTML='<div class="lm-title">🎓 Formation Looksmax UP</div><p class="block-sub">Accès privé à vie, jours de suivi jusqu\'à ton ascension, 5 € une seule fois.</p><button type="button" class="formation-home-btn">🎓 Découvrir la Formation</button>';
+  formationCard.addEventListener('click',function(){showPage('formation');});
+  countCard.after(formationCard);
   (async function(){
     try{
       const r=await sb.from('mog_candidates').select('pseudo,score,profile_photo_url').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
@@ -3480,6 +3694,114 @@
 
   render();
   loadTracker();
+})();
+</script>
+
+<script>
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function fmtDate(v){try{return new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(v));}catch(e){return String(v||'');}}
+  let accessSeq=0;
+  window.loadFormationAccess=async function(){
+    const seq=++accessSeq;
+    const block=document.getElementById('formationAccessBlock');
+    const status=document.getElementById('formationAccessStatus');
+    if(!block||!status)return;
+    const user=(typeof currentUser!=='undefined')?currentUser:null;
+    if(typeof isAdmin==='function'&&isAdmin()){
+      block.style.display='';status.style.display='';status.textContent='🛡️ Mode admin : tu vois le contenu de suivi débloqué.';
+      return;
+    }
+    block.style.display='none';
+    if(!user){
+      status.style.display='';status.textContent='🔒 Connecte-toi à ton compte Looksmax UP pour voir si ton accès à vie est actif. Après paiement, envoie ta preuve + ton pseudo exact dans Messages ou à un admin.';
+      return;
+    }
+    status.style.display='none';
+    if(typeof sb==='undefined'||!sb)return;
+    try{
+      const r=await sb.from('formation_access').select('user_id,granted_at').eq('user_id',user.id).maybeSingle();
+      if(seq!==accessSeq)return;
+      if(r.error||!r.data){
+        // Table absente ou accès non accordé : page de vente normale, aucune erreur bloquante.
+        status.style.display='';status.textContent='🔒 Ton accès n\'est pas encore actif sur ce compte. Après paiement PayPal, envoie ta preuve + ton pseudo exact dans Messages ou à un admin pour le déblocage.';
+        return;
+      }
+      block.style.display='';status.style.display='';
+      status.textContent='✅ Accès Formation actif depuis le '+fmtDate(r.data.granted_at)+'.';
+    }catch(e){
+      if(seq!==accessSeq)return;
+      status.style.display='';status.textContent='🔒 Ton accès n\'est pas encore actif sur ce compte. Après paiement PayPal, envoie ta preuve + ton pseudo exact dans Messages ou à un admin pour le déblocage.';
+    }
+  };
+
+  function adminMsg(text){const el=document.getElementById('formationAdminMsg');if(el)el.textContent=text||'';}
+  window.loadAdminFormation=async function(){
+    const list=document.getElementById('formationAccessList');
+    if(!list)return;
+    if(!(typeof isAdmin==='function'&&isAdmin())){list.innerHTML='';return;}
+    if(typeof sb==='undefined'||!sb){list.innerHTML='<p class="block-sub">Base de données indisponible.</p>';return;}
+    try{
+      const r=await sb.from('formation_access').select('user_id,granted_by,granted_at').order('granted_at',{ascending:false});
+      if(r.error)throw r.error;
+      const rows=r.data||[];
+      if(!rows.length){list.innerHTML='<p class="block-sub">Aucun membre avec accès Formation pour le moment.</p>';return;}
+      const ids=rows.map(function(x){return x.user_id;});
+      let names={};
+      const pr=await sb.from('profiles').select('id,tiktok_pseudo').in('id',ids);
+      if(!pr.error)(pr.data||[]).forEach(function(p){names[p.id]=p.tiktok_pseudo;});
+      list.innerHTML=rows.map(function(row){
+        const pseudo=names[row.user_id]||'Membre sans pseudo dans profiles';
+        return '<div class="formation-admin-row"><div><b>'+esc(pseudo)+'</b><small>Accès depuis le '+esc(fmtDate(row.granted_at))+'</small></div>'+
+          '<button type="button" class="formation-remove-btn" data-formation-remove="'+esc(row.user_id)+'" data-formation-pseudo="'+esc(pseudo)+'">Retirer l\'accès</button></div>';
+      }).join('');
+      list.querySelectorAll('[data-formation-remove]').forEach(function(btn){
+        btn.addEventListener('click',async function(){
+          const pseudo=btn.getAttribute('data-formation-pseudo')||'ce membre';
+          if(!confirm('Retirer l\'accès Formation à vie de '+pseudo+' ?'))return;
+          btn.disabled=true;
+          try{
+            const del=await sb.from('formation_access').delete().eq('user_id',btn.getAttribute('data-formation-remove')).select('user_id');
+            if(del.error)throw del.error;
+            if(!del.data||!del.data.length)throw new Error('Aucune ligne supprimée : droits admin ou accès déjà retiré.');
+            adminMsg('Accès retiré pour '+pseudo+'.');
+            window.loadAdminFormation();window.loadFormationAccess();
+          }catch(err){adminMsg('Erreur : '+((err&&err.message)||err));btn.disabled=false;}
+        });
+      });
+    }catch(err){
+      list.innerHTML='<p class="block-sub">Accès Formation indisponibles : '+esc((err&&err.message)||err)+' (table formation_access créée ?)</p>';
+    }
+  };
+
+  const grantBtn=document.getElementById('formationGrantBtn');
+  if(grantBtn)grantBtn.addEventListener('click',async function(){
+    if(!(typeof isAdmin==='function'&&isAdmin())){adminMsg('Réservé aux admins.');return;}
+    const input=document.getElementById('formationGrantPseudo');
+    let pseudo=String(input&&input.value||'').trim();
+    if(pseudo&&pseudo[0]!=='@')pseudo='@'+pseudo;
+    if(!pseudo||pseudo==='@'){adminMsg('Écris le pseudo TikTok exact du membre, avec ou sans @.');return;}
+    grantBtn.disabled=true;adminMsg('Recherche de '+pseudo+'…');
+    try{
+      const pattern=pseudo.replace(/[%_\\]/g,'\\$&');
+      const pr=await sb.from('profiles').select('id,tiktok_pseudo').ilike('tiktok_pseudo',pattern);
+      if(pr.error)throw pr.error;
+      const matches=pr.data||[];
+      if(!matches.length)throw new Error('Aucun compte trouvé avec le pseudo exact '+pseudo+' dans profiles. Demande au membre de se connecter une fois au site avec ce pseudo, puis réessaie.');
+      if(matches.length>1)throw new Error('Plusieurs comptes correspondent à '+pseudo+' : déblocage annulé pour ne pas donner l\'accès à la mauvaise personne.');
+      const member=matches[0];
+      const ins=await sb.from('formation_access').insert({user_id:member.id,granted_by:String(currentUser.email||'').trim().toLowerCase()}).select('user_id,granted_at');
+      if(ins.error){
+        if(String(ins.error.code)==='23505')throw new Error(member.tiktok_pseudo+' a déjà son accès Formation à vie.');
+        throw ins.error;
+      }
+      if(!ins.data||!ins.data.length)throw new Error('Accès non enregistré : la base a refusé l\'insertion (droits admin ?).');
+      adminMsg('✅ Accès Formation à vie débloqué pour '+member.tiktok_pseudo+'.');
+      if(input)input.value='';
+      window.loadAdminFormation();window.loadFormationAccess();
+    }catch(err){adminMsg('Erreur : '+((err&&err.message)||err));}
+    grantBtn.disabled=false;
+  });
 })();
 </script>
 </body>
