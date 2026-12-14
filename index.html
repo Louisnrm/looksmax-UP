@@ -383,7 +383,7 @@
 </style>
 
 <style>
-/* ===== Tracker de progression personnel (V42.7) ===== */
+/* ===== Tracker de progression personnel (V42.9) ===== */
 .tracker-wrap{max-width:760px;margin:0 auto;display:grid;gap:16px;}
 .tracker-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;}
 .tracker-card h3{font-family:'Sora',sans-serif;font-size:18px;margin-bottom:6px;}
@@ -406,7 +406,6 @@
 .tracker-habit.done .box{background:#1f9d55;border-color:#1f9d55;}
 .tracker-habit.done .lbl{color:var(--text-dim);text-decoration:line-through;overflow-wrap:anywhere;}
 .tracker-habit .lbl{overflow-wrap:anywhere;}
-.tracker-habit .del{margin-left:auto;color:var(--text-dim);font-size:18px;padding:2px 6px;flex:0 0 auto;}
 .tracker-week{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:16px;}
 .tracker-day{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;height:100%;min-width:0;}
 .tracker-day .col{width:100%;max-width:54px;background:linear-gradient(180deg,#9d7bff,#5b3df0);border-radius:9px 9px 4px 4px;min-height:5px;transition:height .35s ease;}
@@ -441,7 +440,6 @@
 .tracker-habit.done .box{animation:trackerPop .35s ease;}
 .tracker-habit-tools{display:flex;gap:6px;justify-content:flex-end;}
 .tracker-tool{min-width:44px;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font-size:16px;padding:8px;}
-.tracker-tool:disabled{opacity:.35;cursor:default;}
 .tracker-xp-float{position:absolute;right:14px;top:-8px;color:#ffd54f;font-family:'Sora',sans-serif;font-weight:800;pointer-events:none;animation:trackerXpFloat 1s ease forwards;z-index:3;text-shadow:0 2px 10px rgba(0,0,0,.5);}
 @keyframes trackerXpFloat{0%{opacity:0;transform:translateY(8px);}25%{opacity:1;}100%{opacity:0;transform:translateY(-28px);}}
 .tracker-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;}
@@ -2706,7 +2704,7 @@
 </script>
 
 <script>
-/* ===== Tracker de progression personnel (V42.7) =====
+/* ===== Tracker de progression personnel (V42.9) =====
    État : {version, habits:[{id,icon,label,custom}], days:{'AAAA-MM-JJ':{done:[ids],total}}, goal:{key,label,start}|null}
    Connecté : table public.tracker_state (user_id, state jsonb, updated_at), RLS par membre.
    Non connecté : localStorage, migré vers le compte à la connexion si aucun état serveur. */
@@ -2732,7 +2730,20 @@
 
   /* TRACKER-LOGIC-START (fonctions pures, testables) */
   function parisTodayKey(now){
-    return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(now || new Date());
+    var parts = new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now || new Date());
+    var y='', m='', d='';
+    parts.forEach(function(x){
+      if(x.type==='year') y=x.value;
+      if(x.type==='month') m=x.value;
+      if(x.type==='day') d=x.value;
+    });
+    return y+'-'+m+'-'+d;
+  }
+  function isValidDateKey(key){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(key||''))) return false;
+    var p=key.split('-');
+    var d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));
+    return d.toISOString().slice(0,10)===key;
   }
   function addDaysKey(key, n){
     var p = key.split('-'); var d = new Date(Date.UTC(+p[0], +p[1]-1, +p[2] + n));
@@ -2788,23 +2799,23 @@
   function perfectDays(state){
     return Object.keys((state&&state.days)||{}).filter(function(k){return dayPct(state,k)>=100;}).length;
   }
-  function bestWeekPct(state){
-    var byMonday={};
-    Object.keys((state&&state.days)||{}).forEach(function(k){
-      var monday=weekKeys(k)[0];
-      if(!byMonday[monday]) byMonday[monday]=[];
-      byMonday[monday].push(dayPct(state,k));
-    });
+  function bestWeekPct(state,todayKey){
+    // Meilleure période complète de 7 jours consécutifs : un jour sans
+    // coche compte 0, donc 5 journées parfaites ne suffisent pas à elles
+    // seules à débloquer le badge si les 2 autres jours sont absents.
+    var ends=Object.keys((state&&state.days)||{}).filter(function(k){return !todayKey||k<=todayKey;});
+    if(todayKey && ends.indexOf(todayKey)===-1) ends.push(todayKey);
     var best=0;
-    Object.keys(byMonday).forEach(function(m){
-      var arr=byMonday[m];
-      if(arr.length>=5) best=Math.max(best,Math.round(arr.reduce(function(a,b){return a+b;},0)/arr.length));
+    ends.forEach(function(end){
+      var sum=0;
+      for(var i=6;i>=0;i--) sum+=dayPct(state,addDaysKey(end,-i));
+      best=Math.max(best,Math.round(sum/7));
     });
     return best;
   }
   function computeStats(state){
     var days=(state&&state.days)||{}, keys=Object.keys(days).sort();
-    var checked=totalChecked(state), possible=0, byHabit={}, byWeekday={};
+    var checked=totalChecked(state), possible=0, byHabit=Object.create(null), byWeekday=Object.create(null);
     keys.forEach(function(k){
       possible+=days[k].total||0;
       (days[k].done||[]).forEach(function(id){byHabit[id]=(byHabit[id]||0)+1;});
@@ -2819,14 +2830,14 @@
       var avg=byWeekday[d].sum/byWeekday[d].count;
       if(avg>bestDayAvg){bestDayAvg=avg;bestDay=+d;}
     });
-    return {checked:checked,rate:possible?Math.round(checked/possible*100):0,
+    return {checked:checked,rate:possible?Math.min(100,Math.round(checked/possible*100)):0,
       bestHabitId:bestHabitId,bestHabitCount:bestHabitCount,
       bestWeekday:bestDay,bestWeekdayAvg:bestDay===null?0:Math.round(bestDayAvg),
       perfect:perfectDays(state),recordedDays:keys.length};
   }
   function badgeList(state,todayKey){
     var streaks=computeStreaks(state,todayKey), level=levelInfo(computeXp(state)).level;
-    var stats=computeStats(state), week=bestWeekPct(state);
+    var stats=computeStats(state), week=bestWeekPct(state,todayKey);
     function badge(icon,name,cond,value,target){
       return {icon:icon,name:name,cond:cond,value:Math.min(value,target),target:target,unlocked:value>=target};
     }
@@ -2840,7 +2851,7 @@
       badge('💎','Niveau 10','Atteins le niveau 10',level,10),
       badge('✅','100 habitudes','Coche 100 habitudes au total',stats.checked,100),
       badge('📅','Semaine en or','Une semaine à 80% ou plus',week,80),
-      badge('🎯','Objectif terminé','Termine un objectif 30 jours',(state.goalHistory||[]).filter(function(g){return g.completed;}).length,1)
+      badge('🎯','Objectif terminé','Termine un objectif 30 jours',(state.goalHistory||[]).filter(function(g){return g.completed;}).length+(state.goal&&goalDay(state.goal,todayKey)>30?1:0),1)
     ];
   }
   function calendarCells(year,month){
@@ -2875,6 +2886,10 @@
   function sanitize(raw){
     var s = freshState();
     if(!raw || typeof raw !== 'object') return s;
+    var todayKey = parisTodayKey();
+    var oldestKey = addDaysKey(todayKey,-400);
+    var defaultById = Object.create(null);
+    DEFAULT_HABITS.forEach(function(h){ defaultById[h.id]=h; });
     // Migration V42.2 : l'ancienne habitude par défaut « Pas de sucre » devient
     // « Pas de sel ». On ne cible que l'habitude par défaut d'origine (id et
     // libellé exacts, non personnalisée) ; les coches suivent le nouvel id.
@@ -2882,43 +2897,83 @@
       return h && h.id === 'sucre' && h.label === 'Pas de sucre' && !h.custom;
     });
     if(Array.isArray(raw.habits) && raw.habits.length){
-      var seen = {};
-      s.habits = raw.habits.filter(function(h){
-        if(!h || typeof h.id !== 'string' || typeof h.label !== 'string') return false;
-        var effId = (migrateSucre && h.id === 'sucre') ? 'sel' : h.id;
-        if(seen[effId]) return false;
-        seen[effId] = 1; return true;
-      }).slice(0,30).map(function(h){
-        if(migrateSucre && h.id === 'sucre' && h.label === 'Pas de sucre' && !h.custom){
-          return {id:'sel', icon:String(h.icon||'🚫').slice(0,4), label:'Pas de sel', custom:false};
+      var seen = Object.create(null);
+      s.habits = raw.habits.slice(0,200).filter(function(h){
+        return h && typeof h.id === 'string' && h.id.trim() &&
+          typeof h.label === 'string' && h.label.trim();
+      }).map(function(h){
+        var id = h.id.trim().slice(0,60);
+        if(migrateSucre && id === 'sucre' && h.label === 'Pas de sucre' && !h.custom){
+          return {id:'sel', icon:'🚫', label:'Pas de sel', custom:false};
         }
-        return {id:h.id.slice(0,60), icon:String(h.icon||'⭐').slice(0,4), label:h.label.slice(0,40), custom:!!h.custom};
+        if(defaultById[id] && !h.custom){
+          var d = defaultById[id];
+          return {id:d.id, icon:d.icon, label:d.label, custom:false};
+        }
+        var icon = Array.from(String(h.icon||'⭐').trim()).slice(0,2).join('') || '⭐';
+        return {id:id, icon:icon,
+          label:Array.from(h.label.trim()).slice(0,40).join(''), custom:!!h.custom};
+      }).filter(function(h){
+        if(seen[h.id]) return false;
+        seen[h.id] = 1; return true;
       });
       if(!s.habits.length) s.habits = JSON.parse(JSON.stringify(DEFAULT_HABITS));
     }
-    if(raw.days && typeof raw.days === 'object'){
+    // V42.9 : ordre simple et fixe, sans flèches de réordonnancement.
+    // Habitudes par défaut dans leur ordre d'origine, puis habitudes perso
+    // à la fin dans leur ordre d'ajout (id custom-<timestamp>). Les coches,
+    // l'historique et les badges (calculés depuis les jours) sont inchangés.
+    var defaultOrder = Object.create(null);
+    DEFAULT_HABITS.forEach(function(h,i){ defaultOrder[h.id] = i; });
+    s.habits = s.habits.map(function(h,i){ return {habit:h, index:i}; }).sort(function(a,b){
+      function group(x){
+        if(x.habit.custom) return 2;
+        return Object.prototype.hasOwnProperty.call(defaultOrder,x.habit.id) ? 0 : 1;
+      }
+      var ga = group(a), gb = group(b);
+      if(ga !== gb) return ga - gb;
+      if(ga === 0) return defaultOrder[a.habit.id] - defaultOrder[b.habit.id];
+      if(ga === 2){
+        var ma = /^custom-(\d+)$/.exec(a.habit.id), mb = /^custom-(\d+)$/.exec(b.habit.id);
+        if(ma && mb && +ma[1] !== +mb[1]) return +ma[1] - +mb[1];
+      }
+      return a.index - b.index;
+    }).map(function(x){ return x.habit; }).slice(0,30);
+    if(raw.days && typeof raw.days === 'object' && !Array.isArray(raw.days)){
       Object.keys(raw.days).forEach(function(k){
-        if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+        if(!isValidDateKey(k) || k > todayKey || k < oldestKey) return;
         var d = raw.days[k] || {};
-        var done = Array.isArray(d.done) ? d.done.filter(function(x){return typeof x==='string';}) : [];
+        var done = Array.isArray(d.done) ? d.done.filter(function(x){return typeof x==='string' && x;}) : [];
         if(migrateSucre) done = done.map(function(x){ return x === 'sucre' ? 'sel' : x; });
         done = done.filter(function(x,i){return done.indexOf(x)===i;}).slice(0,30);
-        var total = Math.max(done.length, Math.min(30, parseInt(d.total,10) || s.habits.length));
+        var rawTotal = parseInt(d.total,10);
+        var total = Math.max(done.length, Math.min(30, isNaN(rawTotal) ? s.habits.length : rawTotal));
         if(done.length) s.days[k] = {done:done, total:total};
       });
     }
-    if(raw.goal && GOALS[raw.goal.key] && /^\d{4}-\d{2}-\d{2}$/.test(String(raw.goal.start||''))){
+    if(s.days[todayKey]) s.days[todayKey].total = s.habits.length;
+    if(raw.goal && Object.prototype.hasOwnProperty.call(GOALS,raw.goal.key) && isValidDateKey(String(raw.goal.start||'')) && raw.goal.start <= todayKey){
       s.goal = {key:raw.goal.key, label:GOALS[raw.goal.key], start:raw.goal.start};
     }
     if(Array.isArray(raw.goalHistory)){
       s.goalHistory = raw.goalHistory.filter(function(g){
-        return g && GOALS[g.key] && /^\d{4}-\d{2}-\d{2}$/.test(String(g.start||''));
+        return g && Object.prototype.hasOwnProperty.call(GOALS,g.key) && isValidDateKey(String(g.start||'')) && g.start <= todayKey &&
+          (!g.end || (isValidDateKey(String(g.end)) && g.end >= g.start && g.end <= todayKey));
       }).slice(-10).map(function(g){
         return {key:g.key,label:GOALS[g.key],start:g.start,
-          end:/^\d{4}-\d{2}-\d{2}$/.test(String(g.end||''))?g.end:null,completed:!!g.completed};
+          end:g.end||null,completed:!!g.completed};
       });
     }
-    if(/^\d{4}-\d{2}-\d{2}$/.test(String(raw.celebratedDate||''))) s.celebratedDate = raw.celebratedDate;
+    if(isValidDateKey(String(raw.celebratedDate||'')) && raw.celebratedDate <= todayKey){
+      s.celebratedDate = raw.celebratedDate;
+    }
+    // Garde l'état sous la limite serveur (64 Ko) en retirant les jours les
+    // plus anciens si un historique très chargé s'en approchait.
+    var dayKeys = Object.keys(s.days).sort();
+    while(dayKeys.length && JSON.stringify(s).length > 60000){
+      var removeCount = Math.max(1, Math.ceil(dayKeys.length/10));
+      dayKeys.splice(0,removeCount).forEach(function(k){ delete s.days[k]; });
+    }
     return s;
   }
   function hasProgress(s){
@@ -2933,11 +2988,21 @@
   var state = freshState();
   var loadedFor = undefined;      // undefined = jamais chargé, null = local, sinon user_id
   var loadPromise = null;
-  var saveTimer = null;
+  var saveTimers = {};
   var saveSeq = 0;
   var calendarOffset = 0;
+  var serverStateKnown = false;   // vrai seulement après lecture serveur réussie du compte courant
+  var ACCOUNT_LOCAL_PREFIX = 'lmup_tracker_account_v1_';
 
-  function esc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s==null?'':s); }
+  function esc(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function currentTarget(){
+    var user = (typeof currentUser !== 'undefined') ? currentUser : null;
+    return user ? user.id : null;
+  }
+  function trackerReady(){ return loadedFor !== undefined && loadedFor === currentTarget(); }
   function setStatus(text){
     var el = document.getElementById('trackerSaveStatus');
     if(el) el.textContent = text || '';
@@ -2954,29 +3019,57 @@
   function clearLocal(){
     try{ localStorage.removeItem(LOCAL_KEY); }catch(e){}
   }
+  function readAccountLocal(userId){
+    try{
+      var raw = localStorage.getItem(ACCOUNT_LOCAL_PREFIX + userId);
+      if(!raw) return null;
+      var parsed = JSON.parse(raw);
+      if(!parsed || typeof parsed !== 'object' || !parsed.state) return null;
+      return {savedAt:+parsed.savedAt || 0, state:sanitize(parsed.state)};
+    }catch(e){ return null; }
+  }
+  function writeAccountLocal(userId, snapshot, savedAt){
+    try{
+      localStorage.setItem(ACCOUNT_LOCAL_PREFIX + userId,
+        JSON.stringify({savedAt:savedAt || Date.now(), state:snapshot || state}));
+    }catch(e){}
+  }
 
   async function saveToServer(userId, snapshot){
     var seq = ++saveSeq;
-    setStatus('Sauvegarde…');
+    writeAccountLocal(userId, snapshot || state);
+    if(currentTarget() === userId) setStatus('Sauvegarde…');
     try{
       var res = await sb.from('tracker_state').upsert(
         {user_id:userId, state:snapshot || state, updated_at:new Date().toISOString()},
         {onConflict:'user_id'});
       if(res.error) throw res.error;
-      if(seq === saveSeq) setStatus('Progression sauvegardée sur ton compte ✓');
+      if(currentTarget() === userId){
+        serverStateKnown = true;
+        if(seq === saveSeq) setStatus('Progression sauvegardée sur ton compte ✓');
+      }
       return true;
     }catch(e){
-      if(seq === saveSeq) setStatus('Sauvegarde impossible pour le moment, réessaie dans un instant.');
+      if(seq === saveSeq && currentTarget() === userId){
+        setStatus('Sauvegarde impossible pour le moment, progression gardée sur cet appareil.');
+      }
       return false;
     }
   }
   function persist(){
+    if(!trackerReady()) return;
+    state = sanitize(state);
     prune(state);
-    if(typeof currentUser !== 'undefined' && currentUser && typeof sb !== 'undefined' && sb){
-      var userId = currentUser.id;
+    var target = currentTarget();
+    if(target){
       var snapshot = JSON.parse(JSON.stringify(state));
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(function(){ saveToServer(userId, snapshot); }, 600);
+      writeAccountLocal(target, snapshot);
+      if(serverStateKnown && typeof sb !== 'undefined' && sb){
+        clearTimeout(saveTimers[target]);
+        saveTimers[target] = setTimeout(function(){ saveToServer(target, snapshot); }, 600);
+      }else{
+        setStatus('Sauvegarde compte indisponible pour le moment, progression gardée sur cet appareil.');
+      }
     }else{
       writeLocal();
       setStatus('Connecte-toi pour sauvegarder ta progression sur ton compte');
@@ -2986,31 +3079,64 @@
   async function loadTracker(){
     var user = (typeof currentUser !== 'undefined') ? currentUser : null;
     var target = user ? user.id : null;
-    if(loadedFor === target){ render(); return; }
+    if(loadedFor === target && (!target || serverStateKnown)){ render(); return; }
     if(loadPromise){ await loadPromise; return loadTracker(); }
     loadPromise = (async function(){
+      if(loadedFor !== target){
+        calendarOffset = 0;
+        var select = document.getElementById('trackerGoalSelect');
+        if(select) delete select.dataset.syncedGoalKey;
+      }
       if(user && typeof sb !== 'undefined' && sb){
         try{
-          var res = await sb.from('tracker_state').select('state').eq('user_id', user.id).maybeSingle();
+          var res = await sb.from('tracker_state').select('state,updated_at').eq('user_id', user.id).maybeSingle();
           if(res.error) throw res.error;
-          if(res.data && res.data.state){
-            state = sanitize(res.data.state);
+          serverStateKnown = true;
+          var serverState = (res.data && res.data.state) ? sanitize(res.data.state) : null;
+          var serverUpdated = res.data ? (Date.parse(res.data.updated_at||'') || 0) : 0;
+          var backup = readAccountLocal(user.id);
+          if(backup && hasProgress(backup.state) &&
+             (!serverState || !hasProgress(serverState) || backup.savedAt > serverUpdated)){
+            // Sauvegarde locale du même compte plus récente (ex. envoi échoué) :
+            // on la reprend et on la renvoie au serveur.
+            state = backup.state;
+            var savedBackup = await saveToServer(user.id);
+            if(savedBackup) clearLocal();
+          }else if(serverState && hasProgress(serverState)){
+            state = serverState;
+            writeAccountLocal(user.id, state, serverUpdated || Date.now());
+            clearLocal(); // évite qu'un ancien état anonyme parte sur un autre compte
             setStatus('Progression sauvegardée sur ton compte ✓');
           }else{
             var local = readLocal();
-            state = local || freshState();
             if(local && hasProgress(local)){
-              var ok = await saveToServer(user.id);
-              if(ok) clearLocal();
+              state = local;
+              var migrated = await saveToServer(user.id);
+              if(migrated) clearLocal();
             }else{
+              state = serverState || freshState();
+              writeAccountLocal(user.id, state);
+              clearLocal();
               setStatus('Progression sauvegardée sur ton compte ✓');
             }
           }
         }catch(e){
-          state = readLocal() || freshState();
+          // Lecture serveur échouée : on ne prend ni l'état anonyme ni un état
+          // vide qui écraserait le serveur à la première coche. Seul le cache
+          // du même compte est relu, et persist() n'enverra rien au serveur
+          // tant qu'une lecture n'aura pas réussi.
+          serverStateKnown = false;
+          var accountBackup = readAccountLocal(user.id);
+          state = accountBackup ? accountBackup.state : freshState();
           setStatus('Sauvegarde compte indisponible pour le moment, progression gardée sur cet appareil.');
         }
+      }else if(user){
+        serverStateKnown = false;
+        var offlineBackup = readAccountLocal(user.id);
+        state = offlineBackup ? offlineBackup.state : freshState();
+        setStatus('Sauvegarde compte indisponible pour le moment, progression gardée sur cet appareil.');
       }else{
+        serverStateKnown = false;
         state = readLocal() || freshState();
         setStatus('Connecte-toi pour sauvegarder ta progression sur ton compte');
       }
@@ -3036,13 +3162,13 @@
   }
 
   function parisHour(){
-    try{return parseInt(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'}).format(new Date()),10)||0;}
+    try{return (parseInt(new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',hourCycle:'h23'}).format(new Date()),10)||0)%24;}
     catch(e){return new Date().getHours();}
   }
   function minutesBeforeMidnight(){
     try{
       var parts=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date());
-      var h=0,m=0; parts.forEach(function(x){if(x.type==='hour')h=+x.value;if(x.type==='minute')m=+x.value;});
+      var h=0,m=0; parts.forEach(function(x){if(x.type==='hour')h=(+x.value)%24;if(x.type==='minute')m=+x.value;});
       return Math.max(0,1440-(h*60+m));
     }catch(e){return null;}
   }
@@ -3063,7 +3189,7 @@
   }
   function habitName(id){
     var h=state.habits.filter(function(x){return x.id===id;})[0];
-    return h ? ((h.icon||'⭐')+' '+h.label) : '—';
+    return h ? ((h.icon||'⭐')+' '+h.label) : 'Habitude retirée';
   }
 
   function render(){
@@ -3094,49 +3220,39 @@
       else moment.textContent='Dernier sprint 🌙 Plus que '+neededForStreak+' habitude'+(neededForStreak>1?'s':'')+' pour valider ta journée'+when;
     }
 
-    box.innerHTML = state.habits.map(function(h,idx){
+    box.innerHTML = state.habits.map(function(h){
       var isDone = doneIds.indexOf(h.id) !== -1;
       return '<div class="tracker-habit-wrap">'
         + '<button type="button" class="tracker-habit'+(isDone?' done':'')+'" data-tracker-id="'+esc(h.id)+'" aria-pressed="'+(isDone?'true':'false')+'">'
         + '<span class="box">'+(isDone?'✓':'')+'</span><span>'+esc(h.icon||'⭐')+'</span><span class="lbl">'+esc(h.label)+'</span>'
         + '</button>'
-        + '<div class="tracker-habit-tools">'
-        + '<button type="button" class="tracker-tool" data-tracker-up="'+esc(h.id)+'" '+(idx===0?'disabled':'')+' title="Monter" aria-label="Monter '+esc(h.label)+'">↑</button>'
-        + '<button type="button" class="tracker-tool" data-tracker-down="'+esc(h.id)+'" '+(idx===state.habits.length-1?'disabled':'')+' title="Descendre" aria-label="Descendre '+esc(h.label)+'">↓</button>'
-        + (h.custom ? '<button type="button" class="tracker-tool" data-tracker-rename="'+esc(h.id)+'" title="Renommer" aria-label="Renommer '+esc(h.label)+'">✏️</button>' : '')
-        + (h.custom ? '<button type="button" class="tracker-tool" data-tracker-del="'+esc(h.id)+'" title="Retirer" aria-label="Retirer '+esc(h.label)+'">✕</button>' : '')
-        + '</div></div>';
+        + (h.custom
+          ? '<div class="tracker-habit-tools">'
+            + '<button type="button" class="tracker-tool" data-tracker-rename="'+esc(h.id)+'" title="Renommer" aria-label="Renommer '+esc(h.label)+'">✏️</button>'
+            + '<button type="button" class="tracker-tool" data-tracker-del="'+esc(h.id)+'" title="Retirer" aria-label="Retirer '+esc(h.label)+'">✕</button>'
+            + '</div>'
+          : '')
+        + '</div>';
     }).join('');
 
-    function moveHabit(id,dir){
-      var idx=state.habits.findIndex(function(h){return h.id===id;});
-      var target=idx+dir;
-      if(idx<0||target<0||target>=state.habits.length) return;
-      var tmp=state.habits[idx]; state.habits[idx]=state.habits[target]; state.habits[target]=tmp;
-      persist(); render();
-    }
-    box.querySelectorAll('[data-tracker-up]').forEach(function(btn){
-      btn.addEventListener('click',function(){if(loadedFor!==undefined)moveHabit(btn.getAttribute('data-tracker-up'),-1);});
-    });
-    box.querySelectorAll('[data-tracker-down]').forEach(function(btn){
-      btn.addEventListener('click',function(){if(loadedFor!==undefined)moveHabit(btn.getAttribute('data-tracker-down'),1);});
-    });
     box.querySelectorAll('[data-tracker-rename]').forEach(function(btn){
       btn.addEventListener('click',function(){
-        if(loadedFor===undefined) return;
+        if(!trackerReady()) return;
         var id=btn.getAttribute('data-tracker-rename');
         var habit=state.habits.filter(function(h){return h.id===id;})[0];
         if(!habit) return;
         var label=prompt('Nouveau nom de cette habitude :',habit.label);
         if(!label) return;
-        label=label.trim().slice(0,40); if(!label) return;
+        label=Array.from(label.trim()).slice(0,40).join(''); if(!label) return;
         habit.label=label; persist(); render();
       });
     });
     box.querySelectorAll('[data-tracker-del]').forEach(function(btn){
       btn.addEventListener('click',function(){
-        if(loadedFor===undefined) return;
+        if(!trackerReady()) return;
         var delId=btn.getAttribute('data-tracker-del');
+        var habit=state.habits.filter(function(h){return h.id===delId;})[0];
+        if(!habit || !confirm('Retirer l’habitude « '+habit.label+' » ?')) return;
         var key=parisTodayKey();
         state.habits=state.habits.filter(function(h){return h.id!==delId;});
         setTodayDone(key,todayDoneIds(key).filter(function(x){return x!==delId;}));
@@ -3145,7 +3261,7 @@
     });
     box.querySelectorAll('[data-tracker-id]').forEach(function(btn){
       btn.addEventListener('click', function(){
-        if(loadedFor === undefined) return;
+        if(!trackerReady()) return;
         var key = parisTodayKey();
         var ids = todayDoneIds(key);
         var id = btn.getAttribute('data-tracker-id');
@@ -3162,7 +3278,10 @@
         if(celebrate) state.celebratedDate=key;
         persist(); render();
         if(!wasDone){
-          var fresh=document.querySelector('[data-tracker-id="'+CSS.escape(id)+'"]');
+          var fresh=null;
+          box.querySelectorAll('[data-tracker-id]').forEach(function(el){
+            if(el.getAttribute('data-tracker-id')===id) fresh=el;
+          });
           if(fresh){
             var float=document.createElement('span');
             float.className='tracker-xp-float'; float.textContent='+10 XP';
@@ -3278,7 +3397,7 @@
         : 'Chaque jour compte, reste régulier 🌱';
       goalBox.innerHTML =
         '<p class="tracker-sub" style="margin-top:2px;">Objectif en cours : <b style="color:var(--text);">'
-        + esc(state.goal.label) + '</b> — ' + (finished ? 'terminé 🏆' : 'jour ' + shown + '/30 · plus que '+left+' jour'+(left>1?'s':'')) + '</p>'
+        + esc(state.goal.label) + '</b> — ' + (finished ? 'terminé 🏆' : 'jour ' + shown + '/30 · ' + (left===0 ? 'dernier jour, tiens bon 🔥' : 'plus que '+left+' jour'+(left>1?'s':''))) + '</p>'
         + '<div class="tracker-bar"><i style="width:'+Math.round(shown/30*100)+'%;"></i></div>'
         + '<p class="tracker-sub">'+encouragement+'</p>'
         + '<div class="tracker-goal-tiles">'
@@ -3288,7 +3407,10 @@
         + '<div class="tracker-arrow">➜</div>'
         + '<div class="tracker-tile">Jour 30<small>objectif 🏆</small></div>'
         + '</div>';
-      if(goalSelect) goalSelect.value = state.goal.key;
+      if(goalSelect && goalSelect.dataset.syncedGoalKey !== state.goal.key){
+        goalSelect.value = state.goal.key;
+        goalSelect.dataset.syncedGoalKey = state.goal.key;
+      }
       if(goalBtn) goalBtn.textContent = finished ? 'Lancer un nouvel objectif' : 'Changer d\'objectif (repart à jour 1)';
     }else{
       goalBox.innerHTML = '<p class="tracker-sub" style="margin-top:2px;">Choisis un objectif et tiens tes habitudes pendant 30 jours.</p>';
@@ -3307,21 +3429,24 @@
 
   var addBtn = document.getElementById('trackerAddBtn');
   if(addBtn) addBtn.addEventListener('click', function(){
-    if(loadedFor === undefined) return;
+    if(!trackerReady()) return;
+    if(state.habits.length >= 30){ alert('Maximum 30 habitudes.'); return; }
     var label = prompt('Nouvelle habitude à suivre chaque jour :');
     if(!label) return;
-    label = label.trim().slice(0,40);
+    label = Array.from(label.trim()).slice(0,40).join('');
     if(!label) return;
-    if(state.habits.length >= 30){ alert('Maximum 30 habitudes.'); return; }
     var icons=['⭐','💪','🧴','🏃','💧','💤','📚','🧘','🥗','🦷'];
     var choice=prompt('Choisis une icône :\n'+icons.map(function(x,i){return (i+1)+'. '+x;}).join('  ')+'\n\nÉcris le numéro (1 à '+icons.length+') :','1');
+    if(choice === null) return;
     var icon=icons[Math.max(0,Math.min(icons.length-1,(parseInt(choice,10)||1)-1))];
     state.habits.push({id:'custom-'+Date.now(), icon:icon, label:label, custom:true});
+    var todayKey = parisTodayKey();
+    if(state.days[todayKey]) state.days[todayKey].total = state.habits.length;
     persist(); render();
   });
   var goalBtn = document.getElementById('trackerGoalBtn');
   if(goalBtn) goalBtn.addEventListener('click', function(){
-    if(loadedFor === undefined) return;
+    if(!trackerReady()) return;
     var select = document.getElementById('trackerGoalSelect');
     var key = select ? select.value : 'peau-nette';
     if(!GOALS[key]) return;
@@ -3345,11 +3470,12 @@
   var calNext=document.getElementById('trackerCalNext');
   if(calNext) calNext.addEventListener('click',function(){if(calendarOffset<0){calendarOffset++;render();}});
 
-  // Re-rend au changement de jour (Europe/Paris) si la page reste ouverte.
-  var lastRenderedDay = parisTodayKey();
+  // Re-rend chaque minute seulement si le Tracker est affiché : compte à
+  // rebours avant minuit et bascule de jour (Europe/Paris) page ouverte,
+  // sans reconstruire le DOM pendant que l'utilisateur est ailleurs.
   setInterval(function(){
-    var k = parisTodayKey();
-    lastRenderedDay = k; render();
+    var page = document.getElementById('page-tracker');
+    if(page && page.classList.contains('active')) render();
   }, 60000);
 
   render();
