@@ -2283,7 +2283,7 @@
             const card=document.createElement('div');
             card.style.cssText='flex:1 1 0;min-width:0;max-width:240px;box-sizing:border-box;overflow:hidden;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:10px;text-align:center;box-shadow:0 0 24px rgba(124,77,255,.25);';
             card.innerHTML='<img src="'+escapeHtml(c.profile_photo_url||'')+'" alt="'+escapeHtml(c.pseudo)+'" style="width:84px;height:84px;object-fit:cover;border-radius:16px;border:2px solid rgba(157,123,255,.8);box-shadow:0 0 18px rgba(124,77,255,.45);">' +
-              "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:14px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>#"+rank+' '+escapeHtml(c.pseudo)+'</div>' +
+              "<div style='font-family:Sora,sans-serif;font-weight:800;font-size:13px;margin-top:7px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;'>#"+rank+' '+escapeHtml(c.pseudo)+'</div>' +
               (c.nickname?'<div class="mog-nickname">« '+escapeHtml(c.nickname)+' »</div>':'') +
               "<p class='block-sub' style='margin:3px 0 8px;font-size:14px;'>Score : "+c.score+'</p>';
             const b=document.createElement('button');b.textContent='⚔️ Voter';
