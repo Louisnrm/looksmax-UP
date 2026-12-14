@@ -736,8 +736,9 @@
     <button type="button" class="mog-modal-close" id="mogModalClose">✕ Fermer</button>
     <h3 id="mogModalName"></h3>
     <p class="mog-modal-sub" id="mogModalSub"></p>
-    <figure><img id="mogModalPhoto1" alt="Photo 1"><figcaption>Photo 1 — sans filtre</figcaption></figure>
-    <figure><img id="mogModalPhoto2" alt="Photo 2"><figcaption>Photo 2</figcaption></figure>
+    <figure id="mogModalProfileFig"><img id="mogModalProfilePhoto" alt="Photo de profil"><figcaption>Photo de profil — sans filtre</figcaption></figure>
+    <figure id="mogModalPhoto1Fig"><img id="mogModalPhoto1" alt="Photo 1"><figcaption>Photo 1 — sans filtre</figcaption></figure>
+    <figure id="mogModalPhoto2Fig"><img id="mogModalPhoto2" alt="Photo 2"><figcaption>Photo 2</figcaption></figure>
     <h4 style="font-family:Sora,sans-serif;margin:18px 0 4px;">📸 Galerie du profil</h4>
     <p class="mog-modal-sub" id="mogGallerySub">Photos et vidéos ajoutées par le membre, sans limite.</p>
     <div class="mog-gallery" id="mogGallery"></div>
@@ -1319,10 +1320,16 @@
     mogModalCandidate = c;
     document.getElementById('mogModalName').textContent = c.pseudo || 'Chad';
     document.getElementById('mogModalSub').textContent = 'Score : ' + formatScore(c.score) + (c.nickname ? ' · « ' + c.nickname + ' »' : '');
-    const mp1 = document.getElementById('mogModalPhoto1');
-    const mp2 = document.getElementById('mogModalPhoto2');
-    mp1.src = safeUrl(c.photo1_url); mp1.style.display = safeUrl(c.photo1_url) ? '' : 'none';
-    mp2.src = safeUrl(c.photo2_url); mp2.style.display = safeUrl(c.photo2_url) ? '' : 'none';
+    const setModalPhoto = (figId, imgId, url) => {
+      const fig = document.getElementById(figId);
+      const img = document.getElementById(imgId);
+      const clean = safeUrl(url);
+      if(clean){ img.src = clean; fig.style.display = ''; }
+      else { img.removeAttribute('src'); fig.style.display = 'none'; }
+    };
+    setModalPhoto('mogModalProfileFig', 'mogModalProfilePhoto', c.profile_photo_url);
+    setModalPhoto('mogModalPhoto1Fig', 'mogModalPhoto1', c.photo1_url);
+    setModalPhoto('mogModalPhoto2Fig', 'mogModalPhoto2', c.photo2_url);
     document.getElementById('mogModal').classList.add('open');
     document.getElementById('mogModal').scrollTop = 0;
     loadMogGallery(c);
