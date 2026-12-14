@@ -2190,5 +2190,169 @@
   window.addEventListener('appinstalled', () => { wrap.style.display = 'none'; });
 })();
 </script>
+<style>
+.lm-card{margin:18px auto;max-width:760px;background:rgba(124,77,255,.12);border:1px solid rgba(157,123,255,.45);border-radius:20px;padding:18px}
+.lm-gold{background:linear-gradient(135deg,rgba(255,193,7,.22),rgba(124,77,255,.14));border-color:rgba(255,193,7,.7);cursor:pointer}
+.lm-title{font-family:Sora,sans-serif;font-weight:800;font-size:20px;margin-bottom:8px}
+.lm-react{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.lm-react button{background:rgba(255,255,255,.08);border:1px solid rgba(157,123,255,.5);color:#fff;border-radius:999px;padding:7px 14px;font-size:16px;cursor:pointer}
+.lm-react button.on{background:rgba(124,77,255,.65)}
+.lm-prog{font-weight:800;margin-left:8px}.lm-up{color:#69f0ae}.lm-down{color:#ff8a80}
+.lm-filter{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.lm-filter button{background:rgba(124,77,255,.18);border:1px solid rgba(157,123,255,.6);color:#fff;border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:700}
+.lm-comment{margin-top:10px;display:flex;gap:8px}
+.lm-comment input{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(157,123,255,.5);border-radius:12px;color:#fff;padding:10px}
+.lm-comment button{background:#7c4dff;border:0;color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer}
+</style>
+<script>
+(function(){
+  async function reactionBar(type,id,emojis){
+    const bar=document.createElement('div');bar.className='lm-react';
+    let rows=[];
+    try{const r=await sb.from('reactions').select('emoji,user_id').eq('target_type',type).eq('target_id',String(id));if(!r.error)rows=r.data||[];}catch(e){}
+    emojis.forEach(function(e){
+      const b=document.createElement('button');
+      const mine=function(){return currentUser&&rows.some(function(x){return x.emoji===e&&x.user_id===currentUser.id;});};
+      const draw=function(){b.textContent=e+' '+rows.filter(function(x){return x.emoji===e;}).length;b.className=mine()?'on':'';};
+      draw();
+      b.addEventListener('click',async function(){
+        if(!currentUser){alert('Connecte-toi pour réagir.');return;}
+        try{
+          if(mine()){await sb.from('reactions').delete().eq('target_type',type).eq('target_id',String(id)).eq('emoji',e).eq('user_id',currentUser.id);rows=rows.filter(function(x){return !(x.emoji===e&&x.user_id===currentUser.id);});}
+          else{const ins=await sb.from('reactions').insert({target_type:type,target_id:String(id),emoji:e,user_id:currentUser.id});if(ins.error)throw ins.error;rows.push({emoji:e,user_id:currentUser.id});}
+          draw();
+        }catch(err){alert('Réactions bientôt disponibles.');}
+      });
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+  // ACCUEIL : créateurs d'abord, puis nouveautés
+  const home=document.getElementById('page-home');const hero=home.querySelector('.hero');
+  const creators=document.getElementById('tiktok');if(creators)hero.after(creators);
+  const banner=document.createElement('div');banner.className='lm-card lm-gold';
+  banner.innerHTML='<div class="lm-title">👑 TRUE CHAD ACTUEL</div><p class="block-sub" id="lmTop1">Chargement…</p><p class="block-sub">Clique pour aller dans Mog Arena →</p>';
+  banner.addEventListener('click',function(){showPage('mog');});
+  (creators||hero).after(banner);
+  const newsCard=document.createElement('div');newsCard.className='lm-card';
+  newsCard.innerHTML='<div class="lm-title">📰 Dernières news</div><div id="lmNews"><p class="block-sub">Chargement…</p></div>';
+  banner.after(newsCard);
+  const countCard=document.createElement('div');countCard.className='lm-card';countCard.style.cursor='pointer';
+  countCard.innerHTML='<div class="lm-title" id="lmCount">👑 … membres dans l\'arène</div><p class="block-sub">Rejoins le classement, Chad Ranking ouvert à tous →</p>';
+  countCard.addEventListener('click',function(){showPage('mog');});
+  newsCard.after(countCard);
+  (async function(){
+    try{
+      const r=await sb.from('mog_candidates').select('pseudo,score,profile_photo_url').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
+      if(r.data&&r.data.length){const t=r.data[0];
+        document.getElementById('lmTop1').innerHTML='<img src="'+escapeHtml(t.profile_photo_url||'')+'" style="width:64px;height:64px;object-fit:cover;border-radius:14px;vertical-align:middle;margin-right:12px;border:2px solid #ffc107;"> <b style="font-size:22px;color:#ffd54f;">'+escapeHtml(t.pseudo)+'</b> · Score '+t.score;
+        document.getElementById('lmCount').textContent='👑 '+r.data.length+' membres dans l\'arène';}
+      const n=await sb.from('actus').select('title').order('created_at',{ascending:false}).limit(3);
+      if(n.data)document.getElementById('lmNews').innerHTML=n.data.map(function(a){return '<p style="margin:8px 0;font-weight:700;">'+escapeHtml(a.title)+'</p>';}).join('');
+    }catch(e){}
+  })();
+  // MOG ARENA : progression (comparaison locale jour précédent) + duel du jour
+  new MutationObserver(function(){
+    const rows=document.querySelectorAll('.mog-row');
+    if(rows.length>1){
+      let snap={};try{snap=JSON.parse(localStorage.getItem('lmup_rank_snap')||'{}');}catch(e){}
+      const today=new Date().toISOString().slice(0,10);const current={};
+      rows.forEach(function(row,i){
+        const pseudo=(row.querySelector('.mog-pseudo')||{}).textContent||('row'+i);
+        current[pseudo]=i+1;
+        if(row.hasAttribute('data-lm')||i===0)return;row.setAttribute('data-lm','1');
+        const info=row.querySelector('.mog-pseudo')||row.querySelector('.mog-info');
+        if(info&&snap.date&&snap.date!==today&&snap.ranks&&snap.ranks[pseudo]){
+          const diff=snap.ranks[pseudo]-(i+1);if(diff!==0){const s=document.createElement('span');s.className='lm-prog '+(diff>0?'lm-up':'lm-down');s.textContent=diff>0?'📈 +'+diff:'📉 '+diff;info.appendChild(s);}
+        }
+      });
+      if(snap.date!==today){try{localStorage.setItem('lmup_rank_snap',JSON.stringify({date:today,ranks:current}));}catch(e){}}
+    }
+    const list=document.getElementById('mogList');
+    if(list&&list.children.length>2&&!document.getElementById('lmDuel')){
+      const duel=document.createElement('div');duel.className='lm-card lm-gold';duel.id='lmDuel';duel.style.cursor='default';
+      duel.innerHTML='<div class="lm-title">⚔️ DUEL DU JOUR</div><p class="block-sub" id="lmDuelText">Le #2 contre le #3 : qui mog qui ? Vote !</p>';
+      const bar=document.createElement('div');bar.className='lm-react';
+      [2,3].forEach(function(rank){
+        const b=document.createElement('button');b.textContent='Voter pour le #'+rank;
+        b.addEventListener('click',async function(){
+          if(!currentUser){alert('Connecte-toi pour voter au duel.');return;}
+          try{const ins=await sb.from('duel_votes').insert({user_id:currentUser.id,choice_rank:rank,vote_date:new Date().toISOString().slice(0,10)});if(ins.error)throw ins.error;
+            document.getElementById('lmDuelText').textContent='✅ Vote enregistré pour le #'+rank+' !';}
+          catch(err){document.getElementById('lmDuelText').textContent='⚠️ Duel bientôt disponible ou déjà voté aujourd\'hui.';}
+        });
+        bar.appendChild(b);
+      });
+      duel.appendChild(bar);list.after(duel);
+    }
+  }).observe(document.body,{childList:true,subtree:true});
+  // NEWS : filtre + réactions + commentaires
+  const actusList=document.getElementById('actusList');
+  if(actusList){
+    const filter=document.createElement('div');filter.className='lm-filter';
+    ['Tous','Clavicular','Kareem','Dillon'].forEach(function(name){
+      const b=document.createElement('button');b.textContent=name;
+      b.addEventListener('click',function(){
+        document.querySelectorAll('.actus-card').forEach(function(card){card.style.display=(name==='Tous'||card.textContent.toLowerCase().includes(name.toLowerCase()))?'':'none';});
+      });
+      filter.appendChild(b);
+    });
+    actusList.before(filter);
+    new MutationObserver(function(){
+      document.querySelectorAll('.actus-card:not([data-lm])').forEach(async function(card,idx){
+        card.setAttribute('data-lm','1');
+        const title=(card.querySelector('h3')||{}).textContent||('news'+idx);
+        card.appendChild(await reactionBar('news',title,['🔥','😱','🗿']));
+        const box=document.createElement('div');
+        box.innerHTML='<p class="block-sub" style="margin-top:12px;">💬 <b>Commentaires</b></p><div class="lm-comments"></div>';
+        const form=document.createElement('div');form.className='lm-comment';
+        form.innerHTML='<input type="text" maxlength="300" placeholder="Écris un commentaire…"><button type="button">Envoyer</button>';
+        box.appendChild(form);card.appendChild(box);
+        const listEl=box.querySelector('.lm-comments');
+        async function loadComments(){
+          try{const r=await sb.from('news_comments').select('pseudo,body,created_at').eq('news_title',title).order('created_at',{ascending:true}).limit(50);
+            if(r.error)throw r.error;
+            listEl.innerHTML=(r.data||[]).map(function(c){return '<p style="margin:6px 0;"><b>'+escapeHtml(c.pseudo)+'</b> '+escapeHtml(c.body)+'</p>';}).join('')||'<p class="block-sub">Aucun commentaire, sois le premier.</p>';
+          }catch(e){listEl.innerHTML='<p class="block-sub">Commentaires bientôt disponibles.</p>';}
+        }
+        loadComments();
+        form.querySelector('button').addEventListener('click',async function(){
+          const input=form.querySelector('input');const body=input.value.trim();if(!body)return;
+          if(!currentUser){alert('Connecte-toi pour commenter.');return;}
+          const pseudo=(currentUser.user_metadata&&(currentUser.user_metadata.tiktok_pseudo||currentUser.user_metadata.display_name))||'Membre';
+          try{const ins=await sb.from('news_comments').insert({news_title:title,user_id:currentUser.id,pseudo:pseudo,body:body});if(ins.error)throw ins.error;input.value='';loadComments();}
+          catch(e){alert('Commentaires bientôt disponibles.');}
+        });
+      });
+    }).observe(actusList,{childList:true,subtree:true});
+  }
+  // MESSAGES : réactions
+  new MutationObserver(function(){
+    document.querySelectorAll('.post-card:not([data-lm])').forEach(async function(card,idx){
+      card.setAttribute('data-lm','1');
+      const key=(card.textContent||'').slice(0,80)+idx;
+      card.appendChild(await reactionBar('post',key,['🔥','🗿','👑']));
+    });
+  }).observe(document.body,{childList:true,subtree:true});
+  // PROFIL : stats
+  const profil=document.getElementById('page-profil');
+  if(profil){const stats=document.createElement('div');stats.className='lm-card';
+    stats.innerHTML='<div class="lm-title">📊 Tes stats</div><p class="block-sub" id="lmStats">Connecte-toi pour voir tes stats Mog Arena.</p>';
+    profil.querySelector('section').appendChild(stats);
+    setInterval(async function(){
+      if(!currentUser)return;
+      try{const r=await sb.from('mog_candidates').select('id,pseudo,score,status').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
+        if(r.data){const i=r.data.findIndex(function(c){return c.pseudo&&currentUser.user_metadata&&(c.pseudo===currentUser.user_metadata.tiktok_pseudo);});
+          const me=r.data[i];if(me)document.getElementById('lmStats').innerHTML='Classement actuel : <b>#'+(i+1)+'</b> · Score : <b>'+me.score+'</b>';}
+      }catch(e){}
+    },4000);
+  }
+  // DIAGNOSTIC détaillé
+  const diag=document.getElementById('page-diagnostic');
+  if(diag){const card=document.createElement('div');card.className='lm-card';
+    card.innerHTML='<div class="lm-title">🧭 Diagnostic détaillé par zone</div><p class="block-sub">Après ton diagnostic, compare tes zones : jawline, peau, cheveux, posture. Travaille d\'abord ta note la plus faible, c\'est là que tu progresseras le plus vite.</p>';
+    const sec=diag.querySelector('section');if(sec)sec.appendChild(card);}
+})();
+</script>
 </body>
 </html>
