@@ -829,6 +829,7 @@
   <div id="adminMogPending"></div>
   <div id="adminMogRejected" style="margin-top:22px;"></div>
   <div id="adminMogScores" style="margin-top:22px;"></div>
+  <div id="adminDuelVotes" style="margin-top:22px;"></div>
 
   <div id="adminFormation" style="margin-top:22px;">
     <div class="block-head" style="margin-bottom:8px;">
@@ -1205,7 +1206,7 @@
     const activeTab = document.querySelector('.tab-btn.active');
     if(activeTab) activeTab.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
     window.scrollTo(0,0);
-    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogRejected === 'function') loadMogRejected(); if(typeof loadMogScores === 'function') loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); }
+    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogRejected === 'function') loadMogRejected(); if(typeof loadMogScores === 'function') loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); if(typeof window.loadAdminDuelVotes === 'function') window.loadAdminDuelVotes(); }
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
     if(id === 'profil' && typeof loadMyProfile === 'function') loadMyProfile();
     if(id === 'actus' && typeof loadActus === 'function') loadActus();
@@ -2401,7 +2402,7 @@
   function updateAuthUI(){
     const adminTabBtn = document.getElementById('adminTabBtn');
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
-    if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); }
+    if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); if(typeof window.loadAdminDuelVotes === 'function') window.loadAdminDuelVotes(); }
     if(typeof window.loadFormationAccess === 'function') window.loadFormationAccess();
     if(currentUser){ syncProfile(); }
     if(typeof window.trackerAuthChanged === 'function') window.trackerAuthChanged();
@@ -4165,6 +4166,108 @@
     }catch(err){codesMsg('Erreur : '+((err&&err.message)||err));}
     markUsedBtn.disabled=false;
   });
+})();
+</script>
+
+<script>
+// ADMIN : votes du duel en direct. Compteurs visibles par tous les admins ;
+// augmentation réservée à orylouis0412@gmail.com (contrôlée aussi côté serveur
+// par la RPC adjust_duel_votes, le masquage des boutons n'est qu'un confort).
+(function(){
+  var DUEL_ADJUST_EMAIL='orylouis0412@gmail.com';
+  var seq=0;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function canAdjust(){
+    return typeof currentUser!=='undefined' && currentUser &&
+      String(currentUser.email||'').trim().toLowerCase()===DUEL_ADJUST_EMAIL;
+  }
+  window.loadAdminDuelVotes=async function(){
+    var box=document.getElementById('adminDuelVotes');
+    if(!box)return;
+    if(!(typeof isAdmin==='function'&&isAdmin())){box.innerHTML='';return;}
+    var mySeq=++seq;
+    box.innerHTML='<div class="block-head" style="margin-bottom:8px;"><div class="block-tag">Mog Arena</div><div class="block-title">⚔️ Votes du duel</div><p class="block-sub">Chargement des votes du duel…</p></div>';
+    if(typeof sb==='undefined'||!sb){box.innerHTML+='<p class="block-sub">⚠️ Connexion à la base indisponible.</p>';return;}
+    try{
+      var pairRes=await sb.rpc('get_or_create_duel_day');
+      if(mySeq!==seq)return;
+      if(pairRes.error)throw pairRes.error;
+      var row=Array.isArray(pairRes.data)?pairRes.data[0]:pairRes.data;
+      if(!row||row.candidate_a==null||row.candidate_b==null){
+        box.innerHTML='<div class="block-head" style="margin-bottom:8px;"><div class="block-tag">Mog Arena</div><div class="block-title">⚔️ Votes du duel</div><p class="block-sub">Aucun duel en cours pour le moment.</p></div>';
+        return;
+      }
+      var ids=[row.candidate_a,row.candidate_b];
+      var candRes=await sb.from('mog_candidates').select('id,pseudo,profile_photo_url').in('id',ids);
+      if(mySeq!==seq)return;
+      if(candRes.error)throw candRes.error;
+      var byId={};(candRes.data||[]).forEach(function(c){byId[String(c.id)]=c;});
+      var resRes=await sb.rpc('get_duel_results');
+      if(mySeq!==seq)return;
+      if(resRes.error)throw resRes.error;
+      var rrow=Array.isArray(resRes.data)?resRes.data[0]:resRes.data;
+      if(!rrow||rrow.votes_a==null||rrow.votes_b==null)throw new Error('Compteurs du duel indisponibles.');
+      var votes=[Math.max(0,parseInt(rrow.votes_a,10)||0),Math.max(0,parseInt(rrow.votes_b,10)||0)];
+      var total=votes[0]+votes[1];
+      var sides=[2,3];
+      var html='<div class="block-head" style="margin-bottom:8px;"><div class="block-tag">Mog Arena</div><div class="block-title">⚔️ Votes du duel</div>'+
+        '<p class="block-sub">Votes en direct du duel en cours · <b>'+total+' vote'+(total>1?'s':'')+' au total</b></p></div>';
+      html+='<div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;">';
+      ids.forEach(function(id,idx){
+        var c=byId[String(id)]||{pseudo:'Membre',profile_photo_url:null};
+        var photo=(typeof safeUrl==='function'&&safeUrl(c.profile_photo_url))||'/icon-192.png';
+        html+='<div style="flex:1 1 140px;min-width:0;box-sizing:border-box;background:rgba(13,10,26,.55);border:1px solid rgba(255,213,79,.55);border-radius:18px;padding:12px;text-align:center;">'+
+          '<img src="'+esc(photo)+'" alt="'+esc(c.pseudo)+'" style="width:72px;height:72px;max-width:100%;object-fit:cover;border-radius:14px;border:2px solid rgba(157,123,255,.8);">'+
+          '<div style="font-family:Sora,sans-serif;font-weight:800;font-size:15px;margin-top:7px;overflow-wrap:anywhere;line-height:1.25;">'+esc(c.pseudo)+'</div>'+
+          '<div style="font-family:Sora,sans-serif;font-weight:800;font-size:26px;color:#ffd54f;margin:4px 0;">'+votes[idx]+'</div>'+
+          '<p class="block-sub" style="margin:0;">vote'+(votes[idx]>1?'s':'')+'</p>';
+        if(canAdjust()){
+          html+='<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px;">'+
+            [1,5,10].map(function(n){
+              return '<button type="button" data-duel-adjust="'+sides[idx]+':'+n+'" style="background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:999px;padding:10px 14px;min-height:44px;font-weight:800;cursor:pointer;font-size:14px;">+'+n+'</button>';
+            }).join('')+'</div>';
+        }
+        html+='</div>';
+      });
+      html+='</div>';
+      if(!canAdjust()){
+        html+='<p class="block-sub" style="margin-top:10px;">🔒 Augmentation des votes réservée à '+DUEL_ADJUST_EMAIL+'.</p>';
+      }
+      html+='<div style="margin-top:12px;"><button type="button" id="adminDuelRefreshBtn" style="background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,213,79,.45);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800;cursor:pointer;font-size:14px;">🔄 Actualiser les votes</button></div>'+
+        '<p class="formation-admin-msg" id="adminDuelMsg" aria-live="polite"></p>';
+      box.innerHTML=html;
+      var refresh=document.getElementById('adminDuelRefreshBtn');
+      if(refresh)refresh.addEventListener('click',function(){window.loadAdminDuelVotes();});
+      box.querySelectorAll('[data-duel-adjust]').forEach(function(btn){
+        btn.addEventListener('click',async function(){
+          if(!canAdjust())return;
+          var parts=btn.getAttribute('data-duel-adjust').split(':');
+          var side=parseInt(parts[0],10),amount=parseInt(parts[1],10);
+          var msg=document.getElementById('adminDuelMsg');
+          box.querySelectorAll('[data-duel-adjust]').forEach(function(b){b.disabled=true;});
+          if(msg)msg.textContent='Ajout de +'+amount+' vote'+(amount>1?'s':'')+'…';
+          try{
+            var r=await sb.rpc('adjust_duel_votes',{p_side:side,p_amount:amount});
+            if(r.error)throw r.error;
+            var out=Array.isArray(r.data)?r.data[0]:r.data;
+            if(!out||out.votes_a==null||out.votes_b==null)throw new Error('Réponse du serveur incomplète, compteurs non confirmés.');
+            await window.loadAdminDuelVotes();
+            var msg2=document.getElementById('adminDuelMsg');
+            if(msg2)msg2.textContent='✅ +'+amount+' vote'+(amount>1?'s':'')+' ajouté'+(amount>1?'s':'')+'. Compteurs à jour.';
+          }catch(err){
+            box.querySelectorAll('[data-duel-adjust]').forEach(function(b){b.disabled=false;});
+            if(msg)msg.textContent='⚠️ Erreur : '+((err&&err.message)||err);
+          }
+        });
+      });
+    }catch(err){
+      if(mySeq!==seq)return;
+      box.innerHTML='<div class="block-head" style="margin-bottom:8px;"><div class="block-tag">Mog Arena</div><div class="block-title">⚔️ Votes du duel</div><p class="block-sub">⚠️ Impossible de charger les votes du duel : '+esc((err&&err.message)||err)+'</p></div>'+
+        '<button type="button" id="adminDuelRefreshBtn" style="background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,213,79,.45);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800;cursor:pointer;font-size:14px;">🔄 Réessayer</button>';
+      var retry=document.getElementById('adminDuelRefreshBtn');
+      if(retry)retry.addEventListener('click',function(){window.loadAdminDuelVotes();});
+    }
+  };
 })();
 </script>
 </body>
