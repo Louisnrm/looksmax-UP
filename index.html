@@ -381,6 +381,49 @@
 #installAppBtn:active{transform:scale(.97)}
 #installCloseBtn{width:30px;height:30px;border-radius:50%;border:none;background:rgba(20,16,40,.85);color:#fff;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 </style>
+
+<style>
+/* ===== Tracker de progression personnel (V42) ===== */
+.tracker-wrap{max-width:760px;margin:0 auto;display:grid;gap:16px;}
+.tracker-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;}
+.tracker-card h3{font-family:'Sora',sans-serif;font-size:18px;margin-bottom:6px;}
+.tracker-streak{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.tracker-flame{font-size:52px;line-height:1;filter:drop-shadow(0 0 14px rgba(255,140,0,.55));}
+.tracker-streak b{font-family:'Sora',sans-serif;font-size:30px;display:block;line-height:1.1;}
+.tracker-level{margin-left:auto;background:linear-gradient(135deg,#8a6400,#ffc107);color:#241a00;font-weight:800;border-radius:999px;padding:8px 16px;font-family:'Sora',sans-serif;}
+.tracker-bar{height:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:10px;}
+.tracker-bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c4dff,#9d7bff);border-radius:999px;transition:width .35s ease;}
+.tracker-bar.gold>i{background:linear-gradient(90deg,#c79100,#ffd54f);}
+.tracker-bar.green>i{background:linear-gradient(90deg,#1f9d55,#3ddc84);}
+.tracker-sub{color:var(--text-dim);font-size:13.5px;margin-top:8px;}
+.tracker-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.tracker-count{font-family:'Sora',sans-serif;font-weight:800;color:#3ddc84;font-size:18px;}
+.tracker-habits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;}
+@media(max-width:560px){.tracker-habits{grid-template-columns:1fr;}}
+.tracker-habit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:14px;cursor:pointer;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;min-height:56px;}
+.tracker-habit .box{flex:0 0 auto;width:28px;height:28px;border-radius:9px;border:2px solid var(--violet);display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;background:transparent;}
+.tracker-habit.done{border-color:#1f9d55;background:rgba(61,220,132,.10);}
+.tracker-habit.done .box{background:#1f9d55;border-color:#1f9d55;}
+.tracker-habit.done .lbl{color:var(--text-dim);text-decoration:line-through;overflow-wrap:anywhere;}
+.tracker-habit .lbl{overflow-wrap:anywhere;}
+.tracker-habit .del{margin-left:auto;color:var(--text-dim);font-size:18px;padding:2px 6px;flex:0 0 auto;}
+.tracker-week{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:16px;}
+.tracker-day{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;height:100%;min-width:0;}
+.tracker-day .col{width:100%;max-width:54px;background:linear-gradient(180deg,#9d7bff,#5b3df0);border-radius:9px 9px 4px 4px;min-height:5px;transition:height .35s ease;}
+.tracker-day.today .col{background:linear-gradient(180deg,#ffd54f,#c79100);}
+.tracker-day.future{opacity:.45;}
+.tracker-day small{color:var(--text-dim);font-size:11.5px;font-weight:700;}
+.tracker-day .pct{font-size:11px;color:var(--text-dim);}
+.tracker-goal-tiles{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap;}
+.tracker-tile{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:center;font-weight:700;}
+.tracker-tile small{display:block;color:var(--text-dim);font-weight:500;}
+.tracker-arrow{color:#3ddc84;font-size:24px;font-weight:800;}
+#trackerAddBtn{width:100%;background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:16px;padding:16px;font-family:'Sora',sans-serif;font-weight:800;font-size:16px;cursor:pointer;}
+.tracker-save-status{text-align:center;color:var(--text-dim);font-size:13px;}
+.tracker-goal-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.tracker-goal-row select{flex:1 1 200px;min-width:0;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;}
+.tracker-goal-row button{background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:12px;padding:13px 18px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;}
+</style>
 </head>
 <body>
 
@@ -765,6 +808,57 @@
 </section>
 </div>
 
+<div class="page" id="page-tracker">
+<section class="block" id="tracker">
+  <div class="block-head">
+    <div class="block-tag">Tracker personnel</div>
+    <div class="block-title">📈 Tracker</div>
+    <p class="block-sub">Ta progression, jour après jour. Coche tes habitudes, garde ton streak, monte de niveau.</p>
+  </div>
+  <div class="tracker-wrap">
+    <div class="tracker-card">
+      <div class="tracker-streak">
+        <div class="tracker-flame">🔥</div>
+        <div><b id="trackerStreak">0 jour d'affilée</b><span class="tracker-sub" id="trackerBestStreak">Meilleur streak : 0 jour</span></div>
+        <div class="tracker-level">⭐ Niveau <span id="trackerLevel">1</span></div>
+      </div>
+      <div class="tracker-bar gold"><i id="trackerXpBar"></i></div>
+      <p class="tracker-sub" id="trackerXpText">0 / 200 XP — plus que 200 XP pour le niveau 2</p>
+    </div>
+
+    <div class="tracker-card">
+      <div class="tracker-head"><h3>✅ Aujourd'hui</h3><span class="tracker-count" id="trackerCount">0/8</span></div>
+      <div class="tracker-bar green"><i id="trackerDayBar"></i></div>
+      <div class="tracker-habits" id="trackerHabits"></div>
+      <p class="tracker-sub">Chaque habitude cochée te rapporte 10 XP. Une journée compte pour ton streak à partir de la moitié des habitudes cochées.</p>
+    </div>
+
+    <div class="tracker-card">
+      <div class="tracker-head"><h3>📊 Ta semaine</h3><span class="tracker-sub" id="trackerWeekAvg">Moyenne : 0%</span></div>
+      <div class="tracker-week" id="trackerWeek"></div>
+    </div>
+
+    <div class="tracker-card">
+      <h3>🎯 Ta progression</h3>
+      <div id="trackerGoalBox"></div>
+      <div class="tracker-goal-row">
+        <select id="trackerGoalSelect" aria-label="Choisir ton objectif 30 jours">
+          <option value="peau-nette">✨ Peau nette</option>
+          <option value="machoire">🗿 Mâchoire plus nette</option>
+          <option value="posture">🧍 Posture droite</option>
+          <option value="sommeil">💤 Sommeil régulier</option>
+          <option value="sport">🏋️ Sport régulier</option>
+        </select>
+        <button type="button" id="trackerGoalBtn">Lancer mon objectif 30 jours</button>
+      </div>
+    </div>
+
+    <button type="button" id="trackerAddBtn">+ Ajouter une habitude</button>
+    <p class="tracker-save-status" id="trackerSaveStatus"></p>
+  </div>
+</section>
+</div>
+
 <footer>
   Looksmax UP · <a href="https://www.tiktok.com/@adam_mrc7" target="_blank" rel="noopener">@adam_mrc7</a> & <a href="https://www.tiktok.com/@louis_nrm" target="_blank" rel="noopener">@louis_nrm</a> sur TikTok · <a href="mailto:looksmaxup.support@gmail.com">looksmaxup.support@gmail.com</a>
 </footer>
@@ -778,6 +872,7 @@
   <button type="button" class="tab-btn" data-goto="messages"><span class="tab-icon">📩</span>Messages</button>
   <button type="button" class="tab-btn" data-goto="conseils"><span class="tab-icon">📋</span>Conseils</button>
   <button type="button" class="tab-btn" data-goto="diagnostic"><span class="tab-icon">🧭</span>Diagnostic</button>
+  <button type="button" class="tab-btn" data-goto="tracker"><span class="tab-icon">📈</span>Tracker</button>
   <button type="button" class="tab-btn" id="adminTabBtn" data-goto="admin" style="display:none;"><span class="tab-icon">🛡️</span>Admin</button>
 </div>
 
@@ -804,6 +899,7 @@
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
     if(id === 'profil' && typeof loadMyProfile === 'function') loadMyProfile();
     if(id === 'actus' && typeof loadActus === 'function') loadActus();
+    if(id === 'tracker' && typeof window.loadTracker === 'function') window.loadTracker();
     if(typeof updateVisit === 'function') updateVisit();
   }
   document.querySelectorAll('[data-goto]').forEach(el=>{
@@ -1900,6 +1996,7 @@
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
     if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); }
     if(currentUser){ syncProfile(); }
+    if(typeof window.trackerAuthChanged === 'function') window.trackerAuthChanged();
     updateVisit();
     if(currentUser){
       authBox.style.display = 'none';
@@ -2533,6 +2630,360 @@
   if(diag){const card=document.createElement('div');card.className='lm-card';
     card.innerHTML='<div class="lm-title">🧭 Diagnostic détaillé par zone</div><p class="block-sub">Après ton diagnostic, compare tes zones : jawline, peau, cheveux, posture. Travaille d\'abord ta note la plus faible, c\'est là que tu progresseras le plus vite.</p>';
     const sec=diag.querySelector('section');if(sec)sec.appendChild(card);}
+})();
+</script>
+
+<script>
+/* ===== Tracker de progression personnel (V42) =====
+   État : {version, habits:[{id,icon,label,custom}], days:{'AAAA-MM-JJ':{done:[ids],total}}, goal:{key,label,start}|null}
+   Connecté : table public.tracker_state (user_id, state jsonb, updated_at), RLS par membre.
+   Non connecté : localStorage, migré vers le compte à la connexion si aucun état serveur. */
+(function(){
+  var LOCAL_KEY = 'lmup_tracker_v1';
+  var XP_PER_HABIT = 10;
+  var XP_PER_LEVEL = 200;
+  var DEFAULT_HABITS = [
+    {id:'skincare-matin', icon:'🧴', label:'Skincare matin'},
+    {id:'skincare-soir', icon:'🌙', label:'Skincare soir'},
+    {id:'sport', icon:'🏋️', label:'Sport'},
+    {id:'sommeil', icon:'💤', label:'8h de sommeil'},
+    {id:'eau', icon:'💧', label:"2L d'eau"},
+    {id:'posture', icon:'🧍', label:'Posture'},
+    {id:'mewing', icon:'👅', label:'Mewing'},
+    {id:'sucre', icon:'🚫', label:'Pas de sucre'}
+  ];
+  var GOALS = {
+    'peau-nette':'✨ Peau nette', 'machoire':'🗿 Mâchoire plus nette',
+    'posture':'🧍 Posture droite', 'sommeil':'💤 Sommeil régulier', 'sport':'🏋️ Sport régulier'
+  };
+  var DAY_NAMES = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+
+  /* TRACKER-LOGIC-START (fonctions pures, testables) */
+  function parisTodayKey(now){
+    return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(now || new Date());
+  }
+  function addDaysKey(key, n){
+    var p = key.split('-'); var d = new Date(Date.UTC(+p[0], +p[1]-1, +p[2] + n));
+    return d.toISOString().slice(0,10);
+  }
+  function dayPct(state, key){
+    var day = state && state.days ? state.days[key] : null;
+    if(!day || !day.total) return 0;
+    return Math.round(Math.min(day.done.length, day.total) / day.total * 100);
+  }
+  function isValidDay(state, key){ return dayPct(state, key) >= 50; }
+  function computeStreaks(state, todayKey){
+    var best = 0, run = 0, keys = Object.keys((state && state.days) || {}).filter(function(k){return isValidDay(state,k);}).sort();
+    var prev = null;
+    keys.forEach(function(k){
+      run = (prev && addDaysKey(prev,1) === k) ? run + 1 : 1;
+      if(run > best) best = run;
+      prev = k;
+    });
+    var current = 0, cursor = isValidDay(state, todayKey) ? todayKey : addDaysKey(todayKey,-1);
+    while(isValidDay(state, cursor)){ current++; cursor = addDaysKey(cursor,-1); }
+    return {current:current, best:Math.max(best,current)};
+  }
+  function computeXp(state){
+    var total = 0, days = (state && state.days) || {};
+    Object.keys(days).forEach(function(k){ total += (days[k].done ? days[k].done.length : 0); });
+    return total * XP_PER_HABIT;
+  }
+  function levelInfo(xp){
+    var level = Math.floor(xp / XP_PER_LEVEL) + 1;
+    var inLevel = xp % XP_PER_LEVEL;
+    return {level:level, inLevel:inLevel, needed:XP_PER_LEVEL, remaining:XP_PER_LEVEL - inLevel};
+  }
+  function weekKeys(todayKey){
+    var p = todayKey.split('-');
+    var dow = (new Date(Date.UTC(+p[0], +p[1]-1, +p[2])).getUTCDay() + 6) % 7; // lundi = 0
+    var monday = addDaysKey(todayKey, -dow);
+    var out = []; for(var i=0;i<7;i++) out.push(addDaysKey(monday,i));
+    return out;
+  }
+  function goalDay(goal, todayKey){
+    if(!goal || !goal.start) return 0;
+    var a = Date.parse(goal.start + 'T12:00:00Z'), b = Date.parse(todayKey + 'T12:00:00Z');
+    if(isNaN(a) || isNaN(b)) return 0;
+    return Math.floor((b - a) / 86400000) + 1;
+  }
+  /* TRACKER-LOGIC-END */
+
+  function freshState(){
+    return {version:1, habits:JSON.parse(JSON.stringify(DEFAULT_HABITS)), days:{}, goal:null};
+  }
+  function sanitize(raw){
+    var s = freshState();
+    if(!raw || typeof raw !== 'object') return s;
+    if(Array.isArray(raw.habits) && raw.habits.length){
+      var seen = {};
+      s.habits = raw.habits.filter(function(h){
+        if(!h || typeof h.id !== 'string' || typeof h.label !== 'string' || seen[h.id]) return false;
+        seen[h.id] = 1; return true;
+      }).slice(0,30).map(function(h){
+        return {id:h.id.slice(0,60), icon:String(h.icon||'⭐').slice(0,4), label:h.label.slice(0,40), custom:!!h.custom};
+      });
+      if(!s.habits.length) s.habits = JSON.parse(JSON.stringify(DEFAULT_HABITS));
+    }
+    if(raw.days && typeof raw.days === 'object'){
+      Object.keys(raw.days).forEach(function(k){
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+        var d = raw.days[k] || {};
+        var done = Array.isArray(d.done) ? d.done.filter(function(x){return typeof x==='string';}) : [];
+        done = done.filter(function(x,i){return done.indexOf(x)===i;}).slice(0,30);
+        var total = Math.max(done.length, Math.min(30, parseInt(d.total,10) || s.habits.length));
+        if(done.length) s.days[k] = {done:done, total:total};
+      });
+    }
+    if(raw.goal && GOALS[raw.goal.key] && /^\d{4}-\d{2}-\d{2}$/.test(String(raw.goal.start||''))){
+      s.goal = {key:raw.goal.key, label:GOALS[raw.goal.key], start:raw.goal.start};
+    }
+    return s;
+  }
+  function hasProgress(s){
+    return !!s && (Object.keys(s.days||{}).length > 0 || !!s.goal ||
+      (s.habits||[]).some(function(h){return h.custom;}));
+  }
+  function prune(s){
+    var limit = addDaysKey(parisTodayKey(), -400);
+    Object.keys(s.days).forEach(function(k){ if(k < limit) delete s.days[k]; });
+  }
+
+  var state = freshState();
+  var loadedFor = undefined;      // undefined = jamais chargé, null = local, sinon user_id
+  var loadPromise = null;
+  var saveTimer = null;
+  var saveSeq = 0;
+
+  function esc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s==null?'':s); }
+  function setStatus(text){
+    var el = document.getElementById('trackerSaveStatus');
+    if(el) el.textContent = text || '';
+  }
+  function readLocal(){
+    try{
+      var raw = localStorage.getItem(LOCAL_KEY);
+      return raw ? sanitize(JSON.parse(raw)) : null;
+    }catch(e){ return null; }
+  }
+  function writeLocal(){
+    try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); }catch(e){}
+  }
+  function clearLocal(){
+    try{ localStorage.removeItem(LOCAL_KEY); }catch(e){}
+  }
+
+  async function saveToServer(userId, snapshot){
+    var seq = ++saveSeq;
+    setStatus('Sauvegarde…');
+    try{
+      var res = await sb.from('tracker_state').upsert(
+        {user_id:userId, state:snapshot || state, updated_at:new Date().toISOString()},
+        {onConflict:'user_id'});
+      if(res.error) throw res.error;
+      if(seq === saveSeq) setStatus('Progression sauvegardée sur ton compte ✓');
+      return true;
+    }catch(e){
+      if(seq === saveSeq) setStatus('Sauvegarde impossible pour le moment, réessaie dans un instant.');
+      return false;
+    }
+  }
+  function persist(){
+    prune(state);
+    if(typeof currentUser !== 'undefined' && currentUser && typeof sb !== 'undefined' && sb){
+      var userId = currentUser.id;
+      var snapshot = JSON.parse(JSON.stringify(state));
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function(){ saveToServer(userId, snapshot); }, 600);
+    }else{
+      writeLocal();
+      setStatus('Connecte-toi pour sauvegarder ta progression sur ton compte');
+    }
+  }
+
+  async function loadTracker(){
+    var user = (typeof currentUser !== 'undefined') ? currentUser : null;
+    var target = user ? user.id : null;
+    if(loadedFor === target){ render(); return; }
+    if(loadPromise){ await loadPromise; return loadTracker(); }
+    loadPromise = (async function(){
+      if(user && typeof sb !== 'undefined' && sb){
+        try{
+          var res = await sb.from('tracker_state').select('state').eq('user_id', user.id).maybeSingle();
+          if(res.error) throw res.error;
+          if(res.data && res.data.state){
+            state = sanitize(res.data.state);
+            setStatus('Progression sauvegardée sur ton compte ✓');
+          }else{
+            var local = readLocal();
+            state = local || freshState();
+            if(local && hasProgress(local)){
+              var ok = await saveToServer(user.id);
+              if(ok) clearLocal();
+            }else{
+              setStatus('Progression sauvegardée sur ton compte ✓');
+            }
+          }
+        }catch(e){
+          state = readLocal() || freshState();
+          setStatus('Sauvegarde compte indisponible pour le moment, progression gardée sur cet appareil.');
+        }
+      }else{
+        state = readLocal() || freshState();
+        setStatus('Connecte-toi pour sauvegarder ta progression sur ton compte');
+      }
+      loadedFor = target;
+      render();
+    })();
+    try{ await loadPromise; }finally{ loadPromise = null; }
+  }
+  window.loadTracker = loadTracker;
+  window.trackerAuthChanged = function(){
+    var user = (typeof currentUser !== 'undefined') ? currentUser : null;
+    var target = user ? user.id : null;
+    if(loadedFor !== target) loadTracker();
+  };
+
+  function todayDoneIds(todayKey){
+    var day = state.days[todayKey];
+    return day ? day.done.slice() : [];
+  }
+  function setTodayDone(todayKey, ids){
+    if(ids.length) state.days[todayKey] = {done:ids, total:state.habits.length};
+    else delete state.days[todayKey];
+  }
+
+  function render(){
+    var box = document.getElementById('trackerHabits');
+    if(!box) return;
+    var todayKey = parisTodayKey();
+    var doneIds = todayDoneIds(todayKey);
+    // Garde le total du jour aligné si des habitudes ont été ajoutées/retirées.
+    if(state.days[todayKey]) state.days[todayKey].total = state.habits.length;
+
+    box.innerHTML = state.habits.map(function(h){
+      var done = doneIds.indexOf(h.id) !== -1;
+      return '<button type="button" class="tracker-habit'+(done?' done':'')+'" data-tracker-id="'+esc(h.id)+'" aria-pressed="'+(done?'true':'false')+'">'
+        + '<span class="box">'+(done?'✓':'')+'</span><span>'+esc(h.icon||'⭐')+'</span><span class="lbl">'+esc(h.label)+'</span>'
+        + (h.custom ? '<span class="del" data-tracker-del="'+esc(h.id)+'" title="Retirer cette habitude" aria-label="Retirer cette habitude">✕</span>' : '')
+        + '</button>';
+    }).join('');
+    box.querySelectorAll('[data-tracker-id]').forEach(function(btn){
+      btn.addEventListener('click', function(ev){
+        if(loadedFor === undefined) return;
+        var del = ev.target.closest ? ev.target.closest('[data-tracker-del]') : null;
+        var key = parisTodayKey();
+        var ids = todayDoneIds(key);
+        if(del){
+          var delId = del.getAttribute('data-tracker-del');
+          state.habits = state.habits.filter(function(h){ return h.id !== delId; });
+          ids = ids.filter(function(x){ return x !== delId; });
+        }else{
+          var id = btn.getAttribute('data-tracker-id');
+          if(ids.indexOf(id) !== -1) ids = ids.filter(function(x){ return x !== id; });
+          else ids.push(id);
+        }
+        setTodayDone(key, ids);
+        persist(); render();
+      });
+    });
+
+    var done = doneIds.filter(function(id){
+      return state.habits.some(function(h){return h.id===id;});
+    }).length;
+    var total = state.habits.length || 1;
+    var pct = Math.round(done/total*100);
+    document.getElementById('trackerCount').textContent = done + '/' + total;
+    document.getElementById('trackerDayBar').style.width = pct + '%';
+
+    var streaks = computeStreaks(state, todayKey);
+    document.getElementById('trackerStreak').textContent =
+      streaks.current + (streaks.current > 1 ? " jours d'affilée" : " jour d'affilée");
+    document.getElementById('trackerBestStreak').textContent =
+      'Meilleur streak : ' + streaks.best + (streaks.best > 1 ? ' jours' : ' jour');
+
+    var xp = computeXp(state);
+    var info = levelInfo(xp);
+    document.getElementById('trackerLevel').textContent = info.level;
+    document.getElementById('trackerXpBar').style.width = Math.round(info.inLevel/info.needed*100) + '%';
+    document.getElementById('trackerXpText').textContent =
+      info.inLevel + ' / ' + info.needed + ' XP — plus que ' + info.remaining + ' XP pour le niveau ' + (info.level+1);
+
+    var keys = weekKeys(todayKey);
+    var elapsed = keys.filter(function(k){ return k <= todayKey; });
+    var avg = elapsed.length
+      ? Math.round(elapsed.reduce(function(a,k){return a+dayPct(state,k);},0)/elapsed.length) : 0;
+    document.getElementById('trackerWeekAvg').textContent = 'Moyenne : ' + avg + '%';
+    document.getElementById('trackerWeek').innerHTML = keys.map(function(k,i){
+      var v = dayPct(state,k);
+      var future = k > todayKey;
+      return '<div class="tracker-day'+(k===todayKey?' today':'')+(future?' future':'')+'">'
+        + '<span class="pct">'+(future?'—':v+'%')+'</span>'
+        + '<div class="col" style="height:'+Math.max(5,Math.round(v*1.05))+'px;"></div>'
+        + '<small>'+DAY_NAMES[i]+'</small></div>';
+    }).join('');
+
+    var goalBox = document.getElementById('trackerGoalBox');
+    var goalBtn = document.getElementById('trackerGoalBtn');
+    var goalSelect = document.getElementById('trackerGoalSelect');
+    if(state.goal){
+      var d = goalDay(state.goal, todayKey);
+      var shown = Math.min(30, Math.max(1, d));
+      var finished = d > 30;
+      goalBox.innerHTML =
+        '<p class="tracker-sub" style="margin-top:2px;">Objectif en cours : <b style="color:var(--text);">'
+        + esc(state.goal.label) + '</b> — ' + (finished ? 'terminé 🏆' : 'jour ' + shown + '/30') + '</p>'
+        + '<div class="tracker-bar"><i style="width:'+Math.round(shown/30*100)+'%;"></i></div>'
+        + '<div class="tracker-goal-tiles">'
+        + '<div class="tracker-tile">Jour 1<small>départ</small></div>'
+        + '<div class="tracker-arrow">➜</div>'
+        + '<div class="tracker-tile">Jour '+shown+'<small>'+(finished?'arrivée':'aujourd\'hui')+'</small></div>'
+        + '<div class="tracker-arrow">➜</div>'
+        + '<div class="tracker-tile">Jour 30<small>objectif 🏆</small></div>'
+        + '</div>';
+      if(goalSelect) goalSelect.value = state.goal.key;
+      if(goalBtn) goalBtn.textContent = 'Changer d\'objectif (repart à jour 1)';
+    }else{
+      goalBox.innerHTML = '<p class="tracker-sub" style="margin-top:2px;">Choisis un objectif et tiens tes habitudes pendant 30 jours.</p>';
+      if(goalBtn) goalBtn.textContent = 'Lancer mon objectif 30 jours';
+    }
+  }
+
+  var addBtn = document.getElementById('trackerAddBtn');
+  if(addBtn) addBtn.addEventListener('click', function(){
+    if(loadedFor === undefined) return;
+    var label = prompt('Nouvelle habitude à suivre chaque jour :');
+    if(!label) return;
+    label = label.trim().slice(0,40);
+    if(!label) return;
+    if(state.habits.length >= 30){ alert('Maximum 30 habitudes.'); return; }
+    state.habits.push({id:'custom-'+Date.now(), icon:'⭐', label:label, custom:true});
+    persist(); render();
+  });
+  var goalBtn = document.getElementById('trackerGoalBtn');
+  if(goalBtn) goalBtn.addEventListener('click', function(){
+    if(loadedFor === undefined) return;
+    var select = document.getElementById('trackerGoalSelect');
+    var key = select ? select.value : 'peau-nette';
+    if(!GOALS[key]) return;
+    if(state.goal && state.goal.key === key && goalDay(state.goal, parisTodayKey()) <= 30){
+      if(!confirm('Relancer cet objectif à jour 1 ?')) return;
+    }else if(state.goal && goalDay(state.goal, parisTodayKey()) <= 30){
+      if(!confirm('Changer d\'objectif ? Le nouveau repart à jour 1.')) return;
+    }
+    state.goal = {key:key, label:GOALS[key], start:parisTodayKey()};
+    persist(); render();
+  });
+
+  // Re-rend au changement de jour (Europe/Paris) si la page reste ouverte.
+  var lastRenderedDay = parisTodayKey();
+  setInterval(function(){
+    var k = parisTodayKey();
+    if(k !== lastRenderedDay){ lastRenderedDay = k; render(); }
+  }, 60000);
+
+  render();
+  loadTracker();
 })();
 </script>
 </body>
