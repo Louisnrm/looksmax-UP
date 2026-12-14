@@ -850,7 +850,7 @@
     <div class="mog-crown">👑</div>
     <div class="block-tag">Mog Arena</div>
     <div class="block-title">Le classement des Chads</div>
-    <p class="block-sub">La communauté vote. Le classement évolue.<br>1 vote pour faire monter (+0,2 point) + 1 vote pour faire baisser (−0,2 point), toutes les 3 heures. Les scores sont décimaux : on monte progressivement, place par place.</p>
+    <p class="block-sub">La communauté vote. Le classement évolue.<br>1 vote monter (+1 point) + 1 vote baisser (-1 point), toutes les 3 heures.</p>
   </div>
 
   <div class="mog-card" id="mogApplyBox">
@@ -1198,23 +1198,16 @@
       return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
     }catch(e){ return ''; }
   }
-  // Score Mog Arena décimal : vote = ±0,2, micro-décalages initiaux en centièmes.
-  // Public : 2 décimales si les centièmes sont non nuls (5,24), 1 décimale si les dixièmes
-  // sont non nuls (5,2), sinon entier sans « ,0 » (11 / 5 / 0), virgule française,
-  // pour ne jamais recréer d'égalité visuelle entre deux scores différents.
+  // Score Mog Arena simple : vote = +1 / -1, scores entiers partout.
+  // Arrondi à l'entier le plus proche à l'affichage, au cas où d'anciennes
+  // valeurs décimales traînent avant la migration base.
   function formatScore(score){
-    const v = Math.round((Number(score) || 0) * 100) / 100;
-    const hundredths = Math.round(Math.abs(v) * 100) % 10;
-    if(hundredths) return v.toFixed(2).replace('.', ',');
-    if(Number.isInteger(v)) return String(v);
-    return v.toFixed(1).replace('.', ',');
+    return String(Math.round(Number(score) || 0));
   }
   window.formatScore = formatScore;
-  // Admin : même précision, mais toujours au moins 1 décimale (11,0 / 5,2 / 3,98).
+  // Admin : même affichage entier que le public.
   function formatScoreAdmin(score){
-    const v = Math.round((Number(score) || 0) * 100) / 100;
-    const hundredths = Math.round(Math.abs(v) * 100) % 10;
-    return v.toFixed(hundredths ? 2 : 1).replace('.', ',');
+    return String(Math.round(Number(score) || 0));
   }
   window.formatScoreAdmin = formatScoreAdmin;
   const MEDIA_TYPES = {
@@ -2055,7 +2048,7 @@
       const upUsed = mogTodayVotes.some(v => v.direction === 'up');
       const downUsed = mogTodayVotes.some(v => v.direction === 'down');
       if(voteInfo) voteInfo.textContent = !currentUser
-        ? 'Connecte-toi pour voter : 1 vote monter (+0,2) + 1 vote baisser (−0,2) toutes les 3 heures.'
+        ? 'Connecte-toi pour voter : 1 vote monter (+1 point) + 1 vote baisser (-1 point), toutes les 3 heures.'
         : 'Tes votes (recharge toutes les 3h) : monter ' + (upUsed ? 'utilisé ✅' : 'disponible ▲') + ' · baisser ' + (downUsed ? 'utilisé ✅' : 'disponible ▼');
 
       let { data, error } = await sb.from('mog_candidates')
@@ -2252,7 +2245,7 @@
       if(!cand) return;
       b.disabled = true;
       const { data: upd, error } = await sb.from('mog_candidates')
-        .update({ score: Math.round(((Number(cand.score) || 0) + delta) * 100) / 100 }).eq('id', id).select('id');
+        .update({ score: Math.round((Number(cand.score) || 0) + delta) }).eq('id', id).select('id');
       if(error) alert('Erreur : ' + error.message);
       else if(!upd || !upd.length) alert('Score non enregistré : la base a refusé la modification (droits admin ?).');
       loadMogScores();
