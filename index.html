@@ -2821,6 +2821,26 @@
 .lm-card{margin:18px auto;max-width:760px;background:rgba(124,77,255,.12);border:1px solid rgba(157,123,255,.45);border-radius:20px;padding:18px}
 .lm-gold{background:linear-gradient(135deg,rgba(255,193,7,.22),rgba(124,77,255,.14));border-color:rgba(255,193,7,.7);cursor:pointer}
 .lm-title{font-family:Sora,sans-serif;font-weight:800;font-size:20px;margin-bottom:8px}
+
+/* V47.7 : Formation ÉNORME dès l'arrivée sur l'Accueil */
+.lm-formation-mega{position:relative;overflow:hidden;width:calc(100% - 32px);box-sizing:border-box;margin:22px auto 26px;max-width:760px;text-align:center;padding:38px 20px 30px;border:3px solid #ffc107;border-radius:30px;background:radial-gradient(ellipse 560px 320px at 50% -15%,rgba(255,213,79,.42),transparent 70%),linear-gradient(160deg,#2b1a52,#171320 68%);box-shadow:0 0 0 1px rgba(255,213,79,.35),0 24px 60px rgba(0,0,0,.5),0 0 44px rgba(255,193,7,.28);cursor:pointer;animation:lmFormationHalo 2.6s ease-in-out infinite}
+.lm-formation-mega::before{content:"";position:absolute;inset:-45% -20% auto;height:65%;background:radial-gradient(ellipse at center,rgba(255,213,79,.34),transparent 70%);pointer-events:none;animation:lmFormationGlow 2.6s ease-in-out infinite}
+.lm-formation-mega>*{position:relative;z-index:1;min-width:0}
+@keyframes lmFormationHalo{0%,100%{box-shadow:0 0 0 1px rgba(255,213,79,.3),0 24px 60px rgba(0,0,0,.5),0 0 30px rgba(255,193,7,.2)}50%{box-shadow:0 0 0 2px rgba(255,213,79,.55),0 24px 64px rgba(0,0,0,.55),0 0 58px rgba(255,193,7,.45)}}
+@keyframes lmFormationGlow{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+.lm-formation-lock{font-size:68px;line-height:1;filter:drop-shadow(0 0 22px rgba(255,213,79,.65))}
+.lm-formation-badge{display:inline-block;margin:16px auto 12px;background:linear-gradient(135deg,#8a6400,#ffc107);color:#241a00;font-family:Sora,sans-serif;font-weight:800;font-size:13px;letter-spacing:.13em;padding:9px 16px;border-radius:999px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.lm-formation-title{font-family:Sora,sans-serif;font-weight:800;font-size:clamp(38px,11vw,58px);line-height:1.02;overflow-wrap:anywhere}
+.lm-formation-title span{display:block;background:linear-gradient(90deg,#ffd54f,#fff3c4,#c79100);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lm-formation-sub{color:#e8e1ff;font-size:17px;line-height:1.5;max-width:560px;margin:16px auto 0;overflow-wrap:anywhere}
+.lm-formation-price{font-family:Sora,sans-serif;font-weight:800;font-size:clamp(64px,18vw,88px);line-height:1;color:#ffd54f;margin-top:24px;text-shadow:0 0 34px rgba(255,193,7,.45)}
+.lm-formation-price small{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#cfc6e8;margin-top:8px;text-shadow:none}
+.lm-formation-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:22px}
+.lm-formation-badges span{background:rgba(255,193,7,.15);border:1px solid rgba(255,213,79,.65);color:#ffe082;border-radius:999px;padding:9px 13px;font-weight:800;font-size:13.5px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.lm-formation-mega .formation-home-btn{min-height:70px;margin-top:24px;border-radius:18px;font-size:20px;padding:16px;box-shadow:0 16px 38px rgba(255,193,7,.35)}
+.lm-formation-note{color:#b8add6;font-size:13px;margin-top:13px;overflow-wrap:anywhere}
+@media(max-width:560px){.lm-formation-mega{width:calc(100% - 24px);padding:32px 16px 26px;border-radius:26px}.lm-formation-lock{font-size:60px}.lm-formation-sub{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.lm-formation-mega,.lm-formation-mega::before{animation:none}}
 .lm-react{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .lm-react button{background:rgba(255,255,255,.08);border:1px solid rgba(157,123,255,.5);color:#fff;border-radius:999px;padding:7px 14px;font-size:16px;cursor:pointer}
 .lm-react button.on{background:rgba(124,77,255,.65)}
@@ -2854,11 +2874,15 @@
     });
     return bar;
   }
-  // ACCUEIL : créateurs d'abord, puis nouveautés
+  // ACCUEIL : Formation ÉNORME dès l'arrivée, puis créateurs, duel et nouveautés
   const home=document.getElementById('page-home');const hero=home.querySelector('.hero');
-  const creators=document.getElementById('tiktok');if(creators)hero.after(creators);
+  const formationCard=document.createElement('div');formationCard.className='lm-formation-mega';
+  formationCard.innerHTML='<div class="lm-formation-lock">🎓</div><div><span class="lm-formation-badge">🔒 ACCÈS PRIVÉ · À VIE</span></div><div class="lm-formation-title">Formation<span>Looksmax UP</span></div><p class="lm-formation-sub">Un suivi jour après jour, jusqu\'à ton ascension. On te suit, on te corrige, on te garde sur le chemin tant que tu n\'as pas ascend.</p><div class="lm-formation-price">5 €<small>Paiement unique · à vie</small></div><div class="lm-formation-badges"><span>♾️ Accès à vie</span><span>📅 Jours de suivi</span><span>👑 Jusqu\'à l\'ascension</span></div><button type="button" class="formation-home-btn">🎓 Découvrir la Formation</button><p class="lm-formation-note">Pas d\'abonnement, pas de renouvellement : 5 € une seule fois.</p>';
+  formationCard.addEventListener('click',function(){showPage('formation');});
+  hero.after(formationCard);
+  const creators=document.getElementById('tiktok');if(creators)formationCard.after(creators);
   const duelHome=document.createElement('div');duelHome.id='lmHomeDuelMount';duelHome.setAttribute('aria-live','polite');
-  (creators||hero).after(duelHome);
+  (creators||formationCard).after(duelHome);
   const banner=document.createElement('div');banner.className='lm-card lm-gold';
   banner.innerHTML='<div class="lm-title">👑 TRUE CHAD ACTUEL</div><p class="block-sub" id="lmTop1">Chargement…</p><p class="block-sub">Clique pour aller dans Mog Arena →</p>';
   banner.addEventListener('click',function(){showPage('mog');});
@@ -2870,10 +2894,6 @@
   countCard.innerHTML='<div class="lm-title" id="lmCount">👑 … membres dans l\'arène</div><p class="block-sub">Rejoins le classement, Chad Ranking ouvert à tous →</p>';
   countCard.addEventListener('click',function(){showPage('mog');});
   newsCard.after(countCard);
-  const formationCard=document.createElement('div');formationCard.className='lm-card lm-gold';
-  formationCard.innerHTML='<div class="lm-title">🎓 Formation Looksmax UP</div><p class="block-sub">Accès privé à vie, jours de suivi jusqu\'à ton ascension, 5 € une seule fois.</p><button type="button" class="formation-home-btn">🎓 Découvrir la Formation</button>';
-  formationCard.addEventListener('click',function(){showPage('formation');});
-  countCard.after(formationCard);
   (async function(){
     try{
       const r=await sb.from('mog_candidates').select('pseudo,score,profile_photo_url').eq('status','approved').order('score',{ascending:false}).order('approved_at',{ascending:true});
