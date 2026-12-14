@@ -821,14 +821,24 @@
     }catch(e){ return ''; }
   }
   // Score Mog Arena décimal : vote = ±0,2, micro-décalages initiaux en centièmes.
-  // Affiche 2 décimales si les centièmes sont non nuls (5,24), sinon 1 décimale (5,2 / 5,0),
-  // virgule française, pour ne jamais recréer d'égalité visuelle entre deux scores différents.
+  // Public : 2 décimales si les centièmes sont non nuls (5,24), 1 décimale si les dixièmes
+  // sont non nuls (5,2), sinon entier sans « ,0 » (11 / 5 / 0), virgule française,
+  // pour ne jamais recréer d'égalité visuelle entre deux scores différents.
   function formatScore(score){
+    const v = Math.round((Number(score) || 0) * 100) / 100;
+    const hundredths = Math.round(Math.abs(v) * 100) % 10;
+    if(hundredths) return v.toFixed(2).replace('.', ',');
+    if(Number.isInteger(v)) return String(v);
+    return v.toFixed(1).replace('.', ',');
+  }
+  window.formatScore = formatScore;
+  // Admin : même précision, mais toujours au moins 1 décimale (11,0 / 5,2 / 3,98).
+  function formatScoreAdmin(score){
     const v = Math.round((Number(score) || 0) * 100) / 100;
     const hundredths = Math.round(Math.abs(v) * 100) % 10;
     return v.toFixed(hundredths ? 2 : 1).replace('.', ',');
   }
-  window.formatScore = formatScore;
+  window.formatScoreAdmin = formatScoreAdmin;
   const MEDIA_TYPES = {
     jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', gif:'image/gif',
     mp4:'video/mp4', mov:'video/quicktime', webm:'video/webm'
@@ -1810,7 +1820,7 @@
       data.map((c, i) =>
         '<div class="mog-pending-row" style="flex-wrap:wrap;"><img src="' + escapeHtml(safeUrl(c.profile_photo_url) || '/icon-192.png') + '" alt="">' +
         '<div style="flex:1;min-width:0;"><b>#' + (i+1) + ' ' + escapeHtml(c.pseudo || '') + '</b>' +
-        '<small style="display:block;color:var(--text-dim);">Score : ' + formatScore(c.score) + '</small></div>' +
+        '<small style="display:block;color:var(--text-dim);">Score : ' + formatScoreAdmin(c.score) + '</small></div>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="10">+10</button>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="1">+1</button>' +
         '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-1">−1</button>' +
