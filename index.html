@@ -1550,7 +1550,7 @@
       let all = [], total = null, from = 0;
       while(true){
         const res = await sb.from('profiles')
-          .select('id, email, tiktok_pseudo, created_at, last_seen_at', { count: 'exact' })
+          .select('id, email, tiktok_pseudo, created_at', { count: 'exact' })
           .order('created_at', { ascending: false })
           .order('id', { ascending: true })
           .range(from, from + pageSize - 1);
@@ -1592,13 +1592,12 @@
       '<div class="admin-stat"><b>' + formatDuration(avgDuration) + '</b><span>Temps moyen</span></div>' +
       '</div>';
 
-    html += '<h3 style="font-family:Sora,sans-serif;margin-top:20px;">Comptes créés (' + totalAccounts + ')</h3>' +
-      '<p class="block-sub">Du plus récent tout en haut au plus ancien tout en bas · ' + profiles.length + ' compte' + (profiles.length > 1 ? 's' : '') + ' affiché' + (profiles.length > 1 ? 's' : '') + ' sur ' + totalAccounts + '.</p>';
+    html += '<h3 style="font-family:Sora,sans-serif;margin-top:20px;">Comptes créés — du plus récent au plus ancien (' + totalAccounts + ')</h3>' +
+      '<p class="block-sub">Classés uniquement par date de création du compte : plus récent créé tout en haut, plus ancien tout en bas · ' + profiles.length + ' compte' + (profiles.length > 1 ? 's' : '') + ' affiché' + (profiles.length > 1 ? 's' : '') + ' sur ' + totalAccounts + '.</p>';
     if(!profiles.length) html += '<p class="block-sub">Aucun compte enregistré pour l’instant.</p>';
     html += '<div class="admin-list">' + profiles.map((pr, i) =>
       '<div class="admin-row"><span style="color:var(--text-dim);font-weight:700;margin-right:6px;">#' + (i + 1) + '</span>' + renderAuthorName(pr.tiktok_pseudo || pr.email || 'Sans pseudo', isAdminEmail(pr.email)) +
-      '<small>' + escapeHtml(pr.email || '') + ' · créé le ' + formatDateTime(pr.created_at) +
-      ' · dernière connexion ' + formatDateTime(pr.last_seen_at) + '</small></div>'
+      '<small>' + escapeHtml(pr.email || '') + ' · compte créé le ' + formatDateTime(pr.created_at) + '</small></div>'
     ).join('') + '</div>';
 
     html += '<h3 style="font-family:Sora,sans-serif;margin-top:24px;">Visites récentes</h3>';
