@@ -831,25 +831,11 @@
   <div id="adminMogScores" style="margin-top:22px;"></div>
   <div id="adminDuelVotes" style="margin-top:22px;"></div>
 
-  <div id="adminFormation" style="margin-top:22px;">
-    <div class="block-head" style="margin-bottom:8px;">
-      <div class="block-tag">Formation</div>
-      <div class="block-title">🎓 Accès Formation</div>
-      <p class="block-sub">Après vérification du paiement PayPal, débloque l'accès à vie avec le pseudo TikTok exact du membre.</p>
-    </div>
-    <div class="formation-admin-form">
-      <input type="text" id="formationGrantPseudo" placeholder="@pseudo exact du membre" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <button type="button" id="formationGrantBtn">🔓 Débloquer l'accès</button>
-    </div>
-    <p class="formation-admin-msg" id="formationAdminMsg"></p>
-    <div id="formationAccessList"><p class="block-sub">Chargement des accès…</p></div>
-  </div>
-
   <div id="adminFormationCodes" style="margin-top:26px;">
     <div class="block-head" style="margin-bottom:8px;">
       <div class="block-tag">Formation</div>
       <div class="block-title">🎟️ Codes Formation</div>
-      <p class="block-sub">Looksmax AI donne le code au membre après vérification de son paiement. Quand le membre te renvoie son code, vérifie-le ici avant de débloquer son accès à vie.</p>
+      <p class="block-sub">Looksmax AI donne le code au membre après vérification de son paiement. Quand le membre te renvoie son code, vérifie-le ici.</p>
       <p class="block-sub" id="formationCodesCounter"><b>Codes libres restants : chargement…</b></p>
     </div>
     <div class="formation-admin-form">
@@ -860,11 +846,7 @@
     <div id="voteUnlockStatus" aria-live="polite"></div>
     <div class="formation-code-actions" id="formationCodeActions" style="display:none;">
       <div class="formation-admin-form">
-        <input type="text" id="formationCodePseudo" placeholder="@pseudo exact du membre" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Pseudo du membre à débloquer">
-        <button type="button" id="formationCodeValidateBtn">✅ Marquer utilisé + débloquer l'accès</button>
-      </div>
-      <div class="formation-admin-form">
-        <button type="button" id="formationCodeMarkUsedBtn">Marquer utilisé seulement</button>
+        <button type="button" id="formationCodeMarkUsedBtn">✅ Marquer le code utilisé</button>
       </div>
     </div>
     <p class="formation-admin-msg" id="formationCodesMsg"></p>
@@ -4087,82 +4069,9 @@
     }
   };
 
-  function adminMsg(text){const el=document.getElementById('formationAdminMsg');if(el)el.textContent=text||'';}
   window.loadAdminFormation=async function(){
     if(typeof window.loadAdminFormationCodes==='function')window.loadAdminFormationCodes();
-    const list=document.getElementById('formationAccessList');
-    if(!list)return;
-    if(!(typeof isAdmin==='function'&&isAdmin())){list.innerHTML='';return;}
-    if(typeof sb==='undefined'||!sb){list.innerHTML='<p class="block-sub">Base de données indisponible.</p>';return;}
-    try{
-      const r=await sb.from('formation_access').select('user_id,granted_by,granted_at').order('granted_at',{ascending:false});
-      if(r.error)throw r.error;
-      const rows=r.data||[];
-      if(!rows.length){list.innerHTML='<p class="block-sub">Aucun membre avec accès Formation pour le moment.</p>';return;}
-      const ids=rows.map(function(x){return x.user_id;});
-      let names={};
-      const pr=await sb.from('profiles').select('id,tiktok_pseudo').in('id',ids);
-      if(!pr.error)(pr.data||[]).forEach(function(p){names[p.id]=p.tiktok_pseudo;});
-      list.innerHTML=rows.map(function(row){
-        const pseudo=names[row.user_id]||'Membre sans pseudo dans profiles';
-        return '<div class="formation-admin-row"><div><b>'+esc(pseudo)+'</b><small>Accès depuis le '+esc(fmtDate(row.granted_at))+'</small></div>'+
-          '<button type="button" class="formation-remove-btn" data-formation-remove="'+esc(row.user_id)+'" data-formation-pseudo="'+esc(pseudo)+'">Retirer l\'accès</button></div>';
-      }).join('');
-      list.querySelectorAll('[data-formation-remove]').forEach(function(btn){
-        btn.addEventListener('click',async function(){
-          const pseudo=btn.getAttribute('data-formation-pseudo')||'ce membre';
-          if(!confirm('Retirer l\'accès Formation à vie de '+pseudo+' ?'))return;
-          btn.disabled=true;
-          try{
-            const del=await sb.from('formation_access').delete().eq('user_id',btn.getAttribute('data-formation-remove')).select('user_id');
-            if(del.error)throw del.error;
-            if(!del.data||!del.data.length)throw new Error('Aucune ligne supprimée : droits admin ou accès déjà retiré.');
-            adminMsg('Accès retiré pour '+pseudo+'.');
-            window.loadAdminFormation();window.loadFormationAccess();
-          }catch(err){adminMsg('Erreur : '+((err&&err.message)||err));btn.disabled=false;}
-        });
-      });
-    }catch(err){
-      list.innerHTML='<p class="block-sub">Accès Formation indisponibles : '+esc((err&&err.message)||err)+' (table formation_access créée ?)</p>';
-    }
   };
-
-  async function findMemberByPseudo(rawPseudo){
-    let pseudo=String(rawPseudo||'').trim();
-    if(pseudo&&pseudo[0]!=='@')pseudo='@'+pseudo;
-    if(!pseudo||pseudo==='@')throw new Error('Écris le pseudo TikTok exact du membre, avec ou sans @.');
-    const pattern=pseudo.replace(/[%_\\]/g,'\\$&');
-    const pr=await sb.from('profiles').select('id,tiktok_pseudo').ilike('tiktok_pseudo',pattern);
-    if(pr.error)throw pr.error;
-    const matches=pr.data||[];
-    if(!matches.length)throw new Error('Aucun compte trouvé avec le pseudo exact '+pseudo+' dans profiles. Demande au membre de se connecter une fois au site avec ce pseudo, puis réessaie.');
-    if(matches.length>1)throw new Error('Plusieurs comptes correspondent à '+pseudo+' : déblocage annulé pour ne pas donner l\'accès à la mauvaise personne.');
-    return matches[0];
-  }
-  async function grantFormationAccess(member){
-    const ins=await sb.from('formation_access').insert({user_id:member.id,granted_by:String(currentUser.email||'').trim().toLowerCase()}).select('user_id,granted_at');
-    if(ins.error){
-      if(String(ins.error.code)==='23505')throw new Error(member.tiktok_pseudo+' a déjà son accès Formation à vie.');
-      throw ins.error;
-    }
-    if(!ins.data||!ins.data.length)throw new Error('Accès non enregistré : la base a refusé l\'insertion (droits admin ?).');
-    return ins.data[0];
-  }
-
-  const grantBtn=document.getElementById('formationGrantBtn');
-  if(grantBtn)grantBtn.addEventListener('click',async function(){
-    if(!(typeof isAdmin==='function'&&isAdmin())){adminMsg('Réservé aux admins.');return;}
-    const input=document.getElementById('formationGrantPseudo');
-    grantBtn.disabled=true;adminMsg('Recherche du membre…');
-    try{
-      const member=await findMemberByPseudo(input&&input.value);
-      await grantFormationAccess(member);
-      adminMsg('✅ Accès Formation à vie débloqué pour '+member.tiktok_pseudo+'.');
-      if(input)input.value='';
-      window.loadAdminFormation();window.loadFormationAccess();
-    }catch(err){adminMsg('Erreur : '+((err&&err.message)||err));}
-    grantBtn.disabled=false;
-  });
 
   // ----- Codes Formation (admin uniquement) -----
   let verifiedFormationCode=null;
@@ -4241,10 +4150,10 @@
       if(!r.data){
         setCodeResult('bad','❌ <b>Code invalide</b> : <code>'+esc(code)+'</code> n\'existe pas dans les codes Formation.');
       }else if(r.data.used_at){
-        setCodeResult('used','⚠️ <b>Code déjà utilisé</b> : <code>'+esc(r.data.code)+'</code> a été utilisé le '+esc(fmtDate(r.data.used_at))+(r.data.used_pseudo?' pour <b>'+esc(r.data.used_pseudo)+'</b>':'')+'. Ne débloque pas un nouvel accès avec ce code.');
+        setCodeResult('used','⚠️ <b>Code déjà utilisé</b> : <code>'+esc(r.data.code)+'</code> a été utilisé le '+esc(fmtDate(r.data.used_at))+(r.data.used_pseudo?' pour <b>'+esc(r.data.used_pseudo)+'</b>':'')+'.');
       }else{
         verifiedFormationCode=r.data;
-        setCodeResult('ok','✅ <b>Code validé</b> : <code>'+esc(r.data.code)+'</code> existe et n\'a jamais été utilisé. Écris le pseudo exact du membre, puis marque le code utilisé et débloque son accès à vie.');
+        setCodeResult('ok','✅ <b>Code validé</b> : <code>'+esc(r.data.code)+'</code> existe et n\'a jamais été utilisé. Tu peux le marquer utilisé.');
       }
       codesMsg('');
     }catch(err){
@@ -4254,59 +4163,25 @@
     verifyBtn.disabled=false;
   });
 
-  async function markFormationCodeUsed(codeRow,member){
-    const payload={used_at:new Date().toISOString(),used_by:member?member.id:null,used_pseudo:member?member.tiktok_pseudo:null};
+  async function markFormationCodeUsed(codeRow){
+    const payload={used_at:new Date().toISOString(),used_by:null,used_pseudo:null};
     const upd=await sb.from('formation_codes').update(payload).eq('id',codeRow.id).is('used_at',null).select('id,code,used_at,used_pseudo');
     if(upd.error)throw upd.error;
     if(!upd.data||!upd.data.length)throw new Error('Ce code vient déjà d\'être utilisé : aucun double usage enregistré.');
     return upd.data[0];
   }
 
-  const validateBtn=document.getElementById('formationCodeValidateBtn');
-  if(validateBtn)validateBtn.addEventListener('click',async function(){
-    if(!(typeof isAdmin==='function'&&isAdmin())){codesMsg('Réservé aux admins.');return;}
-    if(!verifiedFormationCode){codesMsg('Vérifie d\'abord un code valide.');return;}
-    const pseudoInput=document.getElementById('formationCodePseudo');
-    const codeRow=verifiedFormationCode;
-    validateBtn.disabled=true;codesMsg('Validation du code et déblocage de l\'accès…');
-    try{
-      // Re-contrôle juste avant usage : le code doit toujours être libre.
-      const check=await sb.from('formation_codes').select('id,code,used_at,used_pseudo').eq('id',codeRow.id).maybeSingle();
-      if(check.error)throw check.error;
-      if(!check.data)throw new Error('Code introuvable : validation annulée.');
-      if(check.data.used_at)throw new Error('Code déjà utilisé le '+fmtDate(check.data.used_at)+(check.data.used_pseudo?' pour '+check.data.used_pseudo:'')+'.');
-      const member=await findMemberByPseudo(pseudoInput&&pseudoInput.value);
-      await grantFormationAccess(member);
-      try{
-        await markFormationCodeUsed(codeRow,member);
-      }catch(markErr){
-        verifiedFormationCode=null;setCodeResult('used','⚠️ <b>Accès débloqué pour '+esc(member.tiktok_pseudo)+'</b>, mais le code n\'a pas pu être marqué utilisé : '+esc((markErr&&markErr.message)||markErr)+' Revérifie ce code avant tout nouvel usage.');
-        codesMsg('');window.loadAdminFormation();window.loadAdminFormationCodes();window.loadFormationAccess();validateBtn.disabled=false;return;
-      }
-      verifiedFormationCode=null;
-      setCodeResult('ok','✅ <b>Code validé et utilisé</b> : accès Formation à vie débloqué pour <b>'+esc(member.tiktok_pseudo)+'</b>.');
-      if(pseudoInput)pseudoInput.value='';
-      const codeInput=document.getElementById('formationCodeInput');if(codeInput)codeInput.value='';
-      codesMsg('');window.loadAdminFormation();window.loadAdminFormationCodes();window.loadFormationAccess();
-    }catch(err){codesMsg('Erreur : '+((err&&err.message)||err)+' Le code reste libre tant que le déblocage n\'a pas réussi.');}
-    validateBtn.disabled=false;
-  });
-
   const markUsedBtn=document.getElementById('formationCodeMarkUsedBtn');
   if(markUsedBtn)markUsedBtn.addEventListener('click',async function(){
     if(!(typeof isAdmin==='function'&&isAdmin())){codesMsg('Réservé aux admins.');return;}
     if(!verifiedFormationCode){codesMsg('Vérifie d\'abord un code valide.');return;}
     const codeRow=verifiedFormationCode;
-    if(!confirm('Marquer le code '+codeRow.code+' comme utilisé, sans débloquer d\'accès ?'))return;
+    if(!confirm('Marquer le code '+codeRow.code+' comme utilisé ?'))return;
     markUsedBtn.disabled=true;codesMsg('Marquage du code comme utilisé…');
     try{
-      const pseudoInput=document.getElementById('formationCodePseudo');
-      let member=null;
-      if(pseudoInput&&String(pseudoInput.value||'').trim())member=await findMemberByPseudo(pseudoInput.value);
-      await markFormationCodeUsed(codeRow,member);
+      await markFormationCodeUsed(codeRow);
       verifiedFormationCode=null;
-      setCodeResult('used','⚠️ <b>Code marqué utilisé</b> : <code>'+esc(codeRow.code)+'</code>'+(member?' pour <b>'+esc(member.tiktok_pseudo)+'</b>':'')+'. Aucun accès n\'a été débloqué par ce bouton.');
-      if(pseudoInput)pseudoInput.value='';
+      setCodeResult('used','⚠️ <b>Code marqué utilisé</b> : <code>'+esc(codeRow.code)+'</code>.');
       const codeInput=document.getElementById('formationCodeInput');if(codeInput)codeInput.value='';
       codesMsg('');window.loadAdminFormationCodes();
     }catch(err){codesMsg('Erreur : '+((err&&err.message)||err));}
