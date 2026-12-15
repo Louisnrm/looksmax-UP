@@ -1532,7 +1532,7 @@
   function formatDateTime(value){
     if(!value) return '—';
     const d = new Date(value);
-    return isNaN(d) ? '—' : d.toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+    return isNaN(d) ? '—' : d.toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
   }
 
   async function loadAdminStats(){
@@ -1543,8 +1543,29 @@
       return;
     }
     box.innerHTML = '<p class="block-sub">Chargement des statistiques…</p>';
+    // Tous les comptes, du plus récent au plus ancien : pagination par
+    // paquets de 1000 jusqu'à épuisement, compteur exact côté serveur.
+    async function fetchAllProfiles(){
+      const pageSize = 1000;
+      let all = [], total = null, from = 0;
+      while(true){
+        const res = await sb.from('profiles')
+          .select('id, email, tiktok_pseudo, created_at, last_seen_at', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, from + pageSize - 1);
+        if(res.error) return res;
+        if(total === null) total = (typeof res.count === 'number') ? res.count : null;
+        const rows = res.data || [];
+        all = all.concat(rows);
+        if(rows.length < pageSize) break;
+        from += pageSize;
+        if(total !== null && all.length >= total) break;
+      }
+      return { data: all, count: total, error: null };
+    }
     const [profilesRes, visitsRes] = await Promise.all([
-      sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(200),
+      fetchAllProfiles(),
       sb.from('site_visits').select('*').order('started_at', { ascending: false }).limit(500)
     ]);
     if(profilesRes.error || visitsRes.error){
@@ -1554,6 +1575,7 @@
       return;
     }
     const profiles = profilesRes.data || [];
+    const totalAccounts = (typeof profilesRes.count === 'number') ? profilesRes.count : profiles.length;
     const visits = visitsRes.data || [];
     const today = new Date(); today.setHours(0,0,0,0);
     const visitsToday = visits.filter(v => new Date(v.started_at) >= today).length;
@@ -1562,7 +1584,7 @@
     const avgDuration = visits.length ? visits.reduce((a,v)=>a+(Number(v.duration_seconds)||0),0) / visits.length : 0;
 
     let html = '<div class="admin-stats">' +
-      '<div class="admin-stat"><b>' + profiles.length + '</b><span>Comptes créés</span></div>' +
+      '<div class="admin-stat"><b>' + totalAccounts + '</b><span>Comptes créés</span></div>' +
       '<div class="admin-stat"><b>' + visits.length + '</b><span>Visites</span></div>' +
       '<div class="admin-stat"><b>' + uniqueVisitors + '</b><span>Visiteurs uniques</span></div>' +
       '<div class="admin-stat"><b>' + visitsToday + '</b><span>Visites aujourd’hui</span></div>' +
@@ -1570,10 +1592,11 @@
       '<div class="admin-stat"><b>' + formatDuration(avgDuration) + '</b><span>Temps moyen</span></div>' +
       '</div>';
 
-    html += '<h3 style="font-family:Sora,sans-serif;margin-top:20px;">Comptes créés</h3>';
-    if(!profiles.length) html += '<p class="block-sub">Aucun compte enregistré pour l’instant. Les comptes apparaissent quand la personne se connecte après l’activation des statistiques.</p>';
-    html += '<div class="admin-list">' + profiles.map(pr =>
-      '<div class="admin-row">' + renderAuthorName(pr.tiktok_pseudo || pr.email || 'Sans pseudo', isAdminEmail(pr.email)) +
+    html += '<h3 style="font-family:Sora,sans-serif;margin-top:20px;">Comptes créés (' + totalAccounts + ')</h3>' +
+      '<p class="block-sub">Du plus récent tout en haut au plus ancien tout en bas · ' + profiles.length + ' compte' + (profiles.length > 1 ? 's' : '') + ' affiché' + (profiles.length > 1 ? 's' : '') + ' sur ' + totalAccounts + '.</p>';
+    if(!profiles.length) html += '<p class="block-sub">Aucun compte enregistré pour l’instant.</p>';
+    html += '<div class="admin-list">' + profiles.map((pr, i) =>
+      '<div class="admin-row"><span style="color:var(--text-dim);font-weight:700;margin-right:6px;">#' + (i + 1) + '</span>' + renderAuthorName(pr.tiktok_pseudo || pr.email || 'Sans pseudo', isAdminEmail(pr.email)) +
       '<small>' + escapeHtml(pr.email || '') + ' · créé le ' + formatDateTime(pr.created_at) +
       ' · dernière connexion ' + formatDateTime(pr.last_seen_at) + '</small></div>'
     ).join('') + '</div>';
