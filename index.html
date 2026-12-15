@@ -857,6 +857,7 @@
       <button type="button" id="formationCodeVerifyBtn">🔎 Vérifier</button>
     </div>
     <div id="formationCodeResult" aria-live="polite"></div>
+    <div id="voteUnlockStatus" aria-live="polite"></div>
     <div class="formation-code-actions" id="formationCodeActions" style="display:none;">
       <div class="formation-admin-form">
         <input type="text" id="formationCodePseudo" placeholder="@pseudo exact du membre" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Pseudo du membre à débloquer">
@@ -1325,6 +1326,21 @@
   function isAdmin(){
     return currentUser && isAdminEmail(currentUser.email);
   }
+
+  let voteUnlockState = { code: null, userId: null };
+  window.isVoteUnlocked = function(){
+    return !!(voteUnlockState.code && currentUser && voteUnlockState.userId === currentUser.id && isAdmin());
+  };
+  window.getVoteUnlockCode = function(){
+    return window.isVoteUnlocked() ? voteUnlockState.code : null;
+  };
+  window.setVoteUnlock = function(code){
+    voteUnlockState = { code: code || null, userId: currentUser ? currentUser.id : null };
+  };
+  window.lockVotes = function(){
+    voteUnlockState = { code: null, userId: null };
+    if(typeof window.renderVoteUnlockStatus === 'function') window.renderVoteUnlockStatus();
+  };
 
   function isValidEmail(email){
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
@@ -2381,16 +2397,19 @@
       box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Votes Mog Arena (admin)</h3><p class="block-sub">Aucun profil dans le classement pour le moment.</p>';
       return;
     }
+    const votesUnlocked = typeof window.isVoteUnlocked === 'function' && window.isVoteUnlocked();
     box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">👑 Votes Mog Arena (admin)</h3>' +
-      '<p class="block-sub">Augmente ou baisse les votes/score d’un profil, et donne-lui un surnom (affiché en petit sous son pseudo dans Mog Arena).</p>' +
+      '<p class="block-sub">Scores du classement et surnoms.</p>' +
       data.map((c, i) =>
         '<div class="mog-pending-row" style="flex-wrap:wrap;"><img src="' + escapeHtml(safeUrl(c.profile_photo_url) || '/icon-192.png') + '" alt="">' +
         '<div style="flex:1;min-width:0;"><b>#' + (i+1) + ' ' + escapeHtml(c.pseudo || '') + '</b>' +
         '<small style="display:block;color:var(--text-dim);">Score : ' + formatScoreAdmin(c.score) + '</small></div>' +
-        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="10">+10</button>' +
-        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="1">+1</button>' +
-        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-1">−1</button>' +
-        '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-10">−10</button>' +
+        (votesUnlocked
+          ? '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="10">+10</button>' +
+            '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="1">+1</button>' +
+            '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-1">−1</button>' +
+            '<button type="button" class="admin-score-btn" data-score-id="' + c.id + '" data-score-delta="-10">−10</button>'
+          : '') +
         '<div style="flex:1 1 100%;display:flex;gap:8px;margin-top:6px;">' +
         '<input type="text" maxlength="60" placeholder="Surnom (ex. Le Moggeur Mélancolique)" value="' + escapeHtml(c.nickname || '') + '" data-nickname-input="' + c.id + '" style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid rgba(157,123,255,.4);background:rgba(255,255,255,.05);color:#fff;">' +
         '<button type="button" class="admin-score-btn" data-nickname-save="' + c.id + '">💾 Surnom</button></div></div>'
@@ -2400,11 +2419,15 @@
       const delta = Number(b.dataset.scoreDelta);
       const cand = data.find(x => x.id === id);
       if(!cand) return;
+      if(!(typeof window.isVoteUnlocked === 'function' && window.isVoteUnlocked())){
+        loadMogScores(); return;
+      }
       b.disabled = true;
-      const { data: upd, error } = await sb.from('mog_candidates')
-        .update({ score: Math.round((Number(cand.score) || 0) + delta) }).eq('id', id).select('id');
+      const { data: upd, error } = await sb.rpc('adjust_mog_score', {
+        p_candidate_id: id, p_delta: delta, p_code: window.getVoteUnlockCode()
+      });
       if(error) alert('Erreur : ' + error.message);
-      else if(!upd || !upd.length) alert('Score non enregistré : la base a refusé la modification (droits admin ?).');
+      else if(upd == null) alert('Score non enregistré : la base a refusé la modification.');
       loadMogScores();
     }));
     box.querySelectorAll('[data-nickname-save]').forEach(b => b.addEventListener('click', async ()=>{
@@ -2422,6 +2445,7 @@
   }
 
   function updateAuthUI(){
+    if(!currentUser && typeof window.lockVotes === 'function') window.lockVotes();
     const adminTabBtn = document.getElementById('adminTabBtn');
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
     if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); if(typeof window.loadAdminDuelVotes === 'function') window.loadAdminDuelVotes(); }
@@ -2525,6 +2549,7 @@
   });
 
   document.getElementById('signOutBtn').addEventListener('click', async ()=>{
+    if(typeof window.lockVotes === 'function') window.lockVotes();
     await sb.auth.signOut();
     currentUser = null;
     updateAuthUI();
@@ -4148,6 +4173,21 @@
     if(/^LMUP[A-Z0-9]{8}$/.test(compact))code='LMUP-'+compact.slice(4,8)+'-'+compact.slice(8,12);
     return code;
   }
+  window.renderVoteUnlockStatus=function(){
+    const el=document.getElementById('voteUnlockStatus');if(!el)return;
+    if(typeof window.isVoteUnlocked==='function'&&window.isVoteUnlocked()){
+      el.innerHTML='<div style="margin-top:10px;text-align:right;"><button type="button" id="voteRelockBtn" aria-label="🔒" style="background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,213,79,.55);border-radius:999px;padding:10px 14px;min-height:44px;min-width:44px;font-weight:800;cursor:pointer;font-size:14px;">🔒</button></div>';
+      const btn=document.getElementById('voteRelockBtn');
+      if(btn)btn.addEventListener('click',function(){
+        window.lockVotes();
+        setCodeResult('','');
+        if(typeof loadMogScores==='function')loadMogScores();
+        if(typeof window.loadAdminDuelVotes==='function')window.loadAdminDuelVotes();
+      });
+    }else{
+      el.innerHTML='';
+    }
+  };
   function setCodeResult(kind,html){
     const box=document.getElementById('formationCodeResult');
     if(box)box.innerHTML=html?'<div class="formation-code-result '+kind+'">'+html+'</div>':'';
@@ -4155,6 +4195,7 @@
     if(actions)actions.style.display=(kind==='ok'&&verifiedFormationCode)?'':'none';
   }
   window.loadAdminFormationCodes=async function(){
+    if(typeof window.renderVoteUnlockStatus==='function')window.renderVoteUnlockStatus();
     const counter=document.getElementById('formationCodesCounter');
     if(!counter)return;
     if(!(typeof isAdmin==='function'&&isAdmin())){counter.innerHTML='';return;}
@@ -4178,8 +4219,23 @@
     verifiedFormationCode=null;setCodeResult('','');codesMsg('');
     if(!code){setCodeResult('bad','❌ <b>Code invalide</b> : écris le code envoyé par le membre, au format LMUP-XXXX-XXXX.');return;}
     if(input)input.value=code;
-    verifyBtn.disabled=true;codesMsg('Vérification de '+code+'…');
+    verifyBtn.disabled=true;codesMsg('Vérification du code…');
     try{
+      try{
+        const unlock=await sb.rpc('verify_vote_unlock',{p_code:code});
+        if(!unlock.error&&unlock.data===true){
+          window.setVoteUnlock(code);
+          if(input)input.value='';
+          verifiedFormationCode=null;
+          setCodeResult('','');
+          window.renderVoteUnlockStatus();
+          codesMsg('');
+          if(typeof loadMogScores==='function')loadMogScores();
+          if(typeof window.loadAdminDuelVotes==='function')window.loadAdminDuelVotes();
+          verifyBtn.disabled=false;
+          return;
+        }
+      }catch(unlockErr){/* RPC absente/erreur : on continue vers les codes Formation */}
       const r=await sb.from('formation_codes').select('id,code,used_at,used_by,used_pseudo,created_at').eq('code',code).maybeSingle();
       if(r.error)throw r.error;
       if(!r.data){
@@ -4260,17 +4316,13 @@
 </script>
 
 <script>
-// ADMIN : votes du duel en direct. Compteurs visibles par tous les admins ;
-// ajout ET retrait (+1/+5/+10/-1/-5/-10) réservés à orylouis0412@gmail.com
-// (contrôlés aussi côté serveur
-// par la RPC adjust_duel_votes, le masquage des boutons n'est qu'un confort).
+// ADMIN : votes du duel en direct.
 (function(){
-  var DUEL_ADJUST_EMAIL='orylouis0412@gmail.com';
   var seq=0;
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function canAdjust(){
-    return typeof currentUser!=='undefined' && currentUser &&
-      String(currentUser.email||'').trim().toLowerCase()===DUEL_ADJUST_EMAIL;
+    return typeof isAdmin==='function' && isAdmin() &&
+      typeof window.isVoteUnlocked==='function' && window.isVoteUnlocked();
   }
   window.loadAdminDuelVotes=async function(){
     var box=document.getElementById('adminDuelVotes');
@@ -4324,9 +4376,6 @@
         html+='</div>';
       });
       html+='</div>';
-      if(!canAdjust()){
-        html+='<p class="block-sub" style="margin-top:10px;">🔒 Ajout et retrait des votes réservés à '+DUEL_ADJUST_EMAIL+'.</p>';
-      }
       html+='<div style="margin-top:12px;"><button type="button" id="adminDuelRefreshBtn" style="background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,213,79,.45);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800;cursor:pointer;font-size:14px;">🔄 Actualiser les votes</button></div>'+
         '<p class="formation-admin-msg" id="adminDuelMsg" aria-live="polite"></p>';
       box.innerHTML=html;
@@ -4341,7 +4390,7 @@
           box.querySelectorAll('[data-duel-adjust]').forEach(function(b){b.disabled=true;});
           if(msg)msg.textContent=(amount>0?'Ajout de +':'Retrait de ')+amount+' vote'+(Math.abs(amount)>1?'s':'')+'…';
           try{
-            var r=await sb.rpc('adjust_duel_votes',{p_side:side,p_amount:amount});
+            var r=await sb.rpc('adjust_duel_votes',{p_side:side,p_amount:amount,p_code:window.getVoteUnlockCode()});
             if(r.error)throw r.error;
             var out=Array.isArray(r.data)?r.data[0]:r.data;
             if(!out||out.votes_a==null||out.votes_b==null)throw new Error('Réponse du serveur incomplète, compteurs non confirmés.');
