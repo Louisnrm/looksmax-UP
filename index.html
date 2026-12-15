@@ -2425,6 +2425,7 @@
       loadMogScores();
     }));
   }
+  window.loadMogScores = loadMogScores;
 
   function updateAuthUI(){
     if(!currentUser && typeof window.lockVotes === 'function') window.lockVotes();
@@ -4090,7 +4091,7 @@
       if(btn)btn.addEventListener('click',function(){
         window.lockVotes();
         setCodeResult('','');
-        if(typeof loadMogScores==='function')loadMogScores();
+        if(typeof window.loadMogScores==='function')window.loadMogScores();
         if(typeof window.loadAdminDuelVotes==='function')window.loadAdminDuelVotes();
       });
     }else{
@@ -4139,7 +4140,7 @@
           setCodeResult('','');
           window.renderVoteUnlockStatus();
           codesMsg('');
-          if(typeof loadMogScores==='function')loadMogScores();
+          if(typeof window.loadMogScores==='function')window.loadMogScores();
           if(typeof window.loadAdminDuelVotes==='function')window.loadAdminDuelVotes();
           verifyBtn.disabled=false;
           return;
