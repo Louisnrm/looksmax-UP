@@ -186,7 +186,8 @@
   .mog-nickname{font-size:13px;font-style:italic;color:#b79cff;margin-top:1px}
   .reign-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f5b301);color:#4a3200;font-size:12px;font-weight:800;vertical-align:middle;box-shadow:0 0 10px rgba(245,179,1,.55);white-space:nowrap}
   .reign-badge.small{font-size:11px;padding:1px 7px}
-  .reign-badge.past{background:rgba(245,179,1,.12);color:#c9a84c;box-shadow:none;border:1px solid rgba(245,179,1,.25);font-size:11px;padding:1px 8px;opacity:.8}
+  .reign-past-text{display:inline-block;margin-left:8px;color:#c9a84c;font-size:12px;font-weight:600;vertical-align:middle;opacity:.85;white-space:nowrap}
+  .reign-past-text.small{font-size:11px;margin-left:6px}
   .true-chad-badge{display:inline-block;background:linear-gradient(90deg,#ffe082,#ffd54a,#ffb300);color:#111;font-weight:900;font-size:15px;letter-spacing:.5px;border:2px solid #fff3c4;border-radius:999px;padding:5px 16px;margin-top:6px;box-shadow:0 0 18px rgba(255,213,74,.75),0 4px 14px rgba(0,0,0,.45);}
   .founder-badge{
     display:inline-flex;
@@ -1393,11 +1394,13 @@
   }
   function reignBadgeHtml(days, small, isCurrent){
     if(!days) return '';
-    const cls = 'reign-badge' + (small ? ' small' : '') + (isCurrent ? '' : ' past');
-    const label = isCurrent
-      ? '👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne'
-      : '👑 a régné ' + days + (days > 1 ? ' jours' : ' jour');
-    return '<span class="' + cls + '" title="Temps passé en top 1">' + label + '</span>';
+    const unit = days > 1 ? ' jours' : ' jour';
+    if(isCurrent){
+      const cls = 'reign-badge' + (small ? ' small' : '');
+      return '<span class="' + cls + '" title="Temps passé en top 1">👑 ' + days + unit + ' de règne</span>';
+    }
+    const cls = 'reign-past-text' + (small ? ' small' : '');
+    return '<span class="' + cls + '" title="Temps passé en top 1">a régné ' + days + unit + '</span>';
   }
   function renderAuthorName(name, isFounder, userId){
     const safeName = escapeHtml(name || '');
