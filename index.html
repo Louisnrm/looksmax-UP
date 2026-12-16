@@ -447,7 +447,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Looksmax UP">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="shortcut icon" href="/favicon.ico">
 <style>
 #installWrap{position:fixed;right:14px;bottom:96px;z-index:9998;display:none;align-items:center;gap:6px}
 #installAppBtn{background:linear-gradient(135deg,#7c4dff,#b388ff);color:#fff;border:none;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(124,77,255,.55);cursor:pointer}
@@ -2833,7 +2836,11 @@
 <script>
 (function(){
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then((reg) => reg.update())
+        .catch(()=>{});
+    });
   }
   const btn = document.getElementById('installAppBtn');
   const wrap = document.getElementById('installWrap');
@@ -4411,6 +4418,7 @@
     var perm = await Notification.requestPermission();
     if (perm !== 'granted') return false;
     var reg = await navigator.serviceWorker.register('/sw.js');
+    try{ await reg.update(); }catch(e){}
     await navigator.serviceWorker.ready;
     var sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(VAPID_PUBLIC) });
