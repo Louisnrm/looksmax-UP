@@ -4380,7 +4380,9 @@
 <script>
 (function(){
   var VAPID_PUBLIC = 'BLziicsO9SUKwpymv4jwmSp7Us49v-P4O3c7yH3Sfhm0_qvsvdOf-STbLgUf9aCW4p608RE03itDtEBMVX5lPtg';
-  var ASKED_KEY = 'lmup_push_asked';
+  // V50.6 : nouvelle clé = popup reproposée une fois à tous ceux qui
+  // avaient déjà répondu à l'ancienne (avant le correctif d'abonnement).
+  var ASKED_KEY = 'lmup_push_asked_v2';
   function b64ToUint8(b64){
     var pad = '='.repeat((4 - b64.length % 4) % 4);
     var raw = atob((b64 + pad).replace(/-/g,'+').replace(/_/g,'/'));
@@ -4446,7 +4448,7 @@
     });
   }
   window.addEventListener('load', function(){
-    setTimeout(function(){
+    setTimeout(async function(){
       // Popup dans l'appli installée et le navigateur classique, jamais
       // dans un navigateur intégré (TikTok, Instagram, Facebook...).
       // Dans ce cas on ne marque pas la question comme posée : elle pourra
@@ -4467,6 +4469,16 @@
       if (Notification.permission === 'denied') return;
       try{
         if (localStorage.getItem(ASKED_KEY)) return;
+      }catch(e){}
+      // Déjà abonné côté navigateur : sauvegarder/rattacher, pas de popup.
+      try{
+        var reg = await navigator.serviceWorker.getRegistration();
+        var existingSub = reg ? await reg.pushManager.getSubscription() : null;
+        if (existingSub) {
+          await saveSubscription(existingSub);
+          try{localStorage.setItem(ASKED_KEY,'1');}catch(e){}
+          return;
+        }
       }catch(e){}
       showPopup();
     }, 1200);
