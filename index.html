@@ -490,7 +490,15 @@
 .tracker-tile{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:center;font-weight:700;}
 .tracker-tile small{display:block;color:var(--text-dim);font-weight:500;}
 .tracker-arrow{color:#3ddc84;font-size:24px;font-weight:800;}
-#trackerAddBtn{width:100%;background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:16px;padding:16px;font-family:'Sora',sans-serif;font-weight:800;font-size:16px;cursor:pointer;}
+#trackerAddBtn{width:100%;background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;border:none;border-radius:16px;padding:16px;font-family:'Sora',sans-serif;font-weight:800;font-size:16px;cursor:pointer;min-height:56px;box-shadow:0 10px 24px rgba(124,77,255,.35);}
+#trackerAddBtn:disabled{opacity:.55;cursor:default;box-shadow:none;}
+.tracker-add{margin-top:14px;background:rgba(124,77,255,.10);border:1px dashed rgba(157,123,255,.65);border-radius:16px;padding:14px;}
+.tracker-add label{font-family:'Sora',sans-serif;font-weight:800;display:block;margin-bottom:10px;}
+.tracker-add-row{display:flex;gap:8px;margin-bottom:10px;}
+.tracker-add-row select{flex:0 0 68px;min-width:0;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 8px;font-size:20px;text-align:center;min-height:52px;}
+.tracker-add-row input{flex:1 1 auto;min-width:0;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px 14px;font-family:'Inter',sans-serif;font-size:16px;font-weight:600;min-height:52px;}
+.tracker-add-row input::placeholder{color:var(--text-dim);}
+.tracker-add .tracker-sub{margin-top:9px;text-align:center;}
 .tracker-save-status{text-align:center;color:var(--text-dim);font-size:13px;}
 .tracker-goal-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
 .tracker-goal-row select{flex:1 1 200px;min-width:0;background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;}
@@ -979,6 +987,17 @@
       <div class="tracker-bar green"><i id="trackerDayBar"></i></div>
       <div class="tracker-perfect" id="trackerPerfect">🏆 Journée parfaite ! Reviens demain pour garder ta flamme 🔥</div>
       <div class="tracker-habits" id="trackerHabits"></div>
+      <div class="tracker-add">
+        <label for="trackerAddInput">➕ Ajoute ta propre habitude</label>
+        <div class="tracker-add-row">
+          <select id="trackerAddIcon" aria-label="Icône de ta nouvelle habitude">
+            <option value="⭐">⭐</option><option value="💪">💪</option><option value="🧴">🧴</option><option value="🏃">🏃</option><option value="💧">💧</option><option value="💤">💤</option><option value="📚">📚</option><option value="🧘">🧘</option><option value="🥗">🥗</option><option value="🦷">🦷</option>
+          </select>
+          <input type="text" id="trackerAddInput" maxlength="40" placeholder="Ex. : 20 pompes, lecture, gua sha…" autocomplete="off">
+        </div>
+        <button type="button" id="trackerAddBtn">+ Ajouter une habitude</button>
+        <p class="tracker-sub">Ton habitude perso te rapporte aussi +10 XP quand tu la coches.</p>
+      </div>
       <p class="tracker-sub" id="trackerDayHelp">Chaque habitude cochée te rapporte 10 XP.</p>
     </div>
 
@@ -1019,7 +1038,6 @@
       <div class="tracker-goal-history" id="trackerGoalHistory"></div>
     </div>
 
-    <button type="button" id="trackerAddBtn">+ Ajouter une habitude</button>
     <p class="tracker-save-status" id="trackerSaveStatus"></p>
   </div>
 </section>
@@ -3385,23 +3403,68 @@
       perfect:perfectDays(state),recordedDays:keys.length};
   }
   function badgeList(state,todayKey){
-    var streaks=computeStreaks(state,todayKey), level=levelInfo(computeXp(state)).level;
+    var streaks=computeStreaks(state,todayKey), xp=computeXp(state), level=levelInfo(xp).level;
     var stats=computeStats(state), week=bestWeekPct(state,todayKey);
+    var days=(state&&state.days)||{};
+    var customHabits=((state&&state.habits)||[]).filter(function(h){return h&&h.custom;});
+    var customChecked=0, customById=Object.create(null);
+    Object.keys(days).forEach(function(k){
+      (days[k].done||[]).forEach(function(id){
+        if(/^custom-/.test(String(id))){
+          customChecked++;
+          customById[id]=(customById[id]||0)+1;
+        }
+      });
+    });
+    var goalsStarted=(state.goalHistory||[]).length+(state.goal?1:0);
+    var goalsDone=(state.goalHistory||[]).filter(function(g){return g.completed;}).length+(state.goal&&goalDay(state.goal,todayKey)>30?1:0);
     function badge(icon,name,cond,value,target){
+      value=Math.max(0,Number(value)||0);
       return {icon:icon,name:name,cond:cond,value:Math.min(value,target),target:target,unlocked:value>=target};
     }
-    return [
+    var list=[
+      badge('🌱','Premier pas','Coche ta première habitude',stats.checked,1),
       badge('🏆','Journée parfaite','Coche 100% en une journée',stats.perfect,1),
+      badge('🧩','Première habitude perso','Ajoute ta première habitude perso',customHabits.length,1),
+      badge('🔁','Perso tenue 7 fois','Coche tes habitudes perso 7 fois au total',customChecked,7),
       badge('🔥','Streak 3 jours','3 jours validés d’affilée',streaks.best,3),
+      badge('✨','3 journées parfaites','Réussis 3 journées à 100%',stats.perfect,3),
+      badge('🎒','3 habitudes perso','Ajoute 3 habitudes perso',customHabits.length,3),
+      badge('✅','25 habitudes','Coche 25 habitudes au total',stats.checked,25),
+      badge('⭐','Niveau 3','Atteins le niveau 3',level,3),
       badge('⚡','Streak 7 jours','7 jours validés d’affilée',streaks.best,7),
+      badge('📆','7 jours de suivi','Suis ton Tracker pendant 7 jours',stats.recordedDays,7),
+      badge('🏗️','5 habitudes perso','Ajoute 5 habitudes perso',customHabits.length,5),
+      badge('💪','Perso tenue 30 fois','Coche tes habitudes perso 30 fois au total',customChecked,30),
+      badge('🌟','Niveau 5','Atteins le niveau 5',level,5),
+      badge('🏅','7 journées parfaites','Réussis 7 journées à 100%',stats.perfect,7),
       badge('👑','Streak 14 jours','14 jours validés d’affilée',streaks.best,14),
-      badge('🗿','Streak 30 jours','30 jours validés d’affilée',streaks.best,30),
-      badge('⭐','Niveau 5','Atteins le niveau 5',level,5),
-      badge('💎','Niveau 10','Atteins le niveau 10',level,10),
       badge('✅','100 habitudes','Coche 100 habitudes au total',stats.checked,100),
+      badge('🎯','Objectif lancé','Lance un objectif 30 jours',goalsStarted,1),
       badge('📅','Semaine en or','Une semaine à 80% ou plus',week,80),
-      badge('🎯','Objectif terminé','Termine un objectif 30 jours',(state.goalHistory||[]).filter(function(g){return g.completed;}).length+(state.goal&&goalDay(state.goal,todayKey)>30?1:0),1)
+      badge('💎','Niveau 10','Atteins le niveau 10',level,10),
+      badge('🗓️','30 jours de suivi','Suis ton Tracker pendant 30 jours',stats.recordedDays,30),
+      badge('🎯','Objectif terminé','Termine un objectif 30 jours',goalsDone,1),
+      badge('🗿','Streak 30 jours','30 jours validés d’affilée',streaks.best,30),
+      badge('👑','15 journées parfaites','Réussis 15 journées à 100%',stats.perfect,15),
+      badge('🔥','250 habitudes','Coche 250 habitudes au total',stats.checked,250),
+      badge('💎','Niveau 15','Atteins le niveau 15',level,15),
+      badge('🏆','Semaine parfaite','Une semaine complète à 100%',week,100),
+      badge('🎯','3 objectifs terminés','Termine 3 objectifs 30 jours',goalsDone,3),
+      badge('🚀','Niveau 20','Atteins le niveau 20',level,20),
+      badge('👑','500 habitudes','Coche 500 habitudes au total',stats.checked,500),
+      badge('🗿','100 jours de suivi','Suis ton Tracker pendant 100 jours',stats.recordedDays,100)
     ];
+    // Badges dynamiques au nom des habitudes perso de l'utilisateur :
+    // pour ses 5 premières habitudes perso, un badge quand elle est tenue
+    // 7 fois, puis un badge quand elle est tenue 30 fois.
+    customHabits.slice(0,5).forEach(function(h){
+      var count=customById[h.id]||0;
+      var label=String(h.label||'Habitude perso');
+      list.push(badge(h.icon||'⭐',label+' · tenue 7 fois','Coche « '+label+' » 7 fois',count,7));
+      list.push(badge('🏆',label+' · tenue 30 fois','Coche « '+label+' » 30 fois',count,30));
+    });
+    return list;
   }
   function calendarCells(year,month){
     var first=new Date(Date.UTC(year,month,1));
@@ -3851,6 +3914,14 @@
       ? '100% aujourd’hui, énorme. Ta flamme est en sécurité jusqu’à demain.'
       : 'Chaque coche = +10 XP. Plus que '+neededForStreak+' pour valider ta journée, '+remaining+' pour le 100%.';
 
+    var addBtnState=document.getElementById('trackerAddBtn');
+    var addInputState=document.getElementById('trackerAddInput');
+    var addIconState=document.getElementById('trackerAddIcon');
+    var addReady=trackerReady() && state.habits.length<30;
+    if(addBtnState){addBtnState.disabled=!addReady;addBtnState.textContent=state.habits.length>=30?'Maximum 30 habitudes':'+ Ajouter une habitude';}
+    if(addInputState) addInputState.disabled=!addReady;
+    if(addIconState) addIconState.disabled=!addReady;
+
     var streaks = computeStreaks(state, todayKey);
     document.getElementById('trackerStreak').textContent =
       streaks.current + (streaks.current > 1 ? " jours d'affilée" : " jour d'affilée");
@@ -3865,14 +3936,20 @@
       info.inLevel + ' / ' + info.needed + ' XP — plus que ' + info.remaining + ' XP pour le niveau ' + (info.level+1);
 
     var badges=badgeList(state,todayKey);
+    function badgeProgress(b){
+      // Niveau 1 est le point de départ : il ne doit pas passer devant
+      // les premiers badges vraiment à portée.
+      if(/^Niveau /.test(b.name)) return Math.max(0,(b.value-1)/Math.max(1,b.target-1));
+      return b.target ? b.value/b.target : 0;
+    }
     var nextBadge=badges.filter(function(b){return !b.unlocked;})
-      .sort(function(a,b){return (b.value/b.target)-(a.value/a.target);})[0];
+      .sort(function(a,b){return badgeProgress(b)-badgeProgress(a);})[0];
     var nextBox=document.getElementById('trackerNextBadge');
     if(nextBox){
       nextBox.innerHTML = nextBadge
         ? '🏅 <b>Prochain badge : '+esc(nextBadge.icon+' '+nextBadge.name)+'</b> — '+esc(nextBadge.cond)
           + ' ('+nextBadge.value+'/'+nextBadge.target+')'
-          + '<div class="tracker-bar gold"><i style="width:'+Math.round(nextBadge.value/nextBadge.target*100)+'%"></i></div>'
+          + '<div class="tracker-bar gold"><i style="width:'+Math.round(badgeProgress(nextBadge)*100)+'%"></i></div>'
         : '🏅 <b>Tous les badges sont débloqués.</b> Respect total 🗿';
     }
     var badgeCount=document.getElementById('trackerBadgeCount');
@@ -3977,21 +4054,31 @@
   }
 
   var addBtn = document.getElementById('trackerAddBtn');
-  if(addBtn) addBtn.addEventListener('click', function(){
+  function addCustomHabit(){
     if(!trackerReady()) return;
     if(state.habits.length >= 30){ alert('Maximum 30 habitudes.'); return; }
-    var label = prompt('Nouvelle habitude à suivre chaque jour :');
-    if(!label) return;
-    label = Array.from(label.trim()).slice(0,40).join('');
-    if(!label) return;
+    var input=document.getElementById('trackerAddInput');
+    var iconSelect=document.getElementById('trackerAddIcon');
+    var label=input ? Array.from(input.value.trim()).slice(0,40).join('') : '';
+    if(!label){ if(input) input.focus(); return; }
+    var duplicate=state.habits.some(function(h){
+      return String(h.label||'').trim().toLowerCase()===label.toLowerCase();
+    });
+    if(duplicate){ alert('Cette habitude existe déjà dans ton Tracker.'); if(input) input.focus(); return; }
     var icons=['⭐','💪','🧴','🏃','💧','💤','📚','🧘','🥗','🦷'];
-    var choice=prompt('Choisis une icône :\n'+icons.map(function(x,i){return (i+1)+'. '+x;}).join('  ')+'\n\nÉcris le numéro (1 à '+icons.length+') :','1');
-    if(choice === null) return;
-    var icon=icons[Math.max(0,Math.min(icons.length-1,(parseInt(choice,10)||1)-1))];
+    var icon=iconSelect && icons.indexOf(iconSelect.value)!==-1 ? iconSelect.value : '⭐';
     state.habits.push({id:'custom-'+Date.now(), icon:icon, label:label, custom:true});
     var todayKey = parisTodayKey();
     if(state.days[todayKey]) state.days[todayKey].total = state.habits.length;
+    if(input) input.value='';
     persist(); render();
+    var freshInput=document.getElementById('trackerAddInput');
+    if(freshInput) freshInput.focus();
+  }
+  if(addBtn) addBtn.addEventListener('click', addCustomHabit);
+  var addInput=document.getElementById('trackerAddInput');
+  if(addInput) addInput.addEventListener('keydown', function(event){
+    if(event.key==='Enter'){ event.preventDefault(); addCustomHabit(); }
   });
   var goalBtn = document.getElementById('trackerGoalBtn');
   if(goalBtn) goalBtn.addEventListener('click', function(){
