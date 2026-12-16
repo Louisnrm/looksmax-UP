@@ -4446,9 +4446,9 @@
 <script>
 (function(){
   var VAPID_PUBLIC = 'BLziicsO9SUKwpymv4jwmSp7Us49v-P4O3c7yH3Sfhm0_qvsvdOf-STbLgUf9aCW4p608RE03itDtEBMVX5lPtg';
-  // V50.6 : nouvelle clé = popup reproposée une fois à tous ceux qui
-  // avaient déjà répondu à l'ancienne (avant le correctif d'abonnement).
-  var ASKED_KEY = 'lmup_push_asked_v2';
+  // V52.2 : nouvelle clé = popup reproposée une fois. Avant, un échec
+  // d'abonnement était silencieux et la popup ne revenait jamais.
+  var ASKED_KEY = 'lmup_push_asked_v3';
   function b64ToUint8(b64){
     var pad = '='.repeat((4 - b64.length % 4) % 4);
     var raw = atob((b64 + pad).replace(/-/g,'+').replace(/_/g,'/'));
@@ -4472,7 +4472,7 @@
       return !(res && res.error);
     }catch(e){ return false; }
   }
-  async function subscribe(){
+  async function subscribe(showTest){
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
     var perm = await Notification.requestPermission();
     if (perm !== 'granted') return false;
@@ -4480,8 +4480,25 @@
     try{ await reg.update(); }catch(e){}
     await navigator.serviceWorker.ready;
     var sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      // Abonnement créé avec une autre clé : le serveur ne pourra jamais
+      // le joindre, on repart proprement.
+      var existing = new Uint8Array(sub.options.applicationServerKey);
+      var wanted = b64ToUint8(VAPID_PUBLIC);
+      var same = existing.length === wanted.length && existing.every(function(v,i){ return v === wanted[i]; });
+      if (!same) { try{ await sub.unsubscribe(); }catch(e){} sub = null; }
+    }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(VAPID_PUBLIC) });
-    await saveSubscription(sub);
+    var saved = await saveSubscription(sub);
+    if (!saved) return false;
+    // Notification locale immédiate : prouve que l'affichage marche sur
+    // cet appareil (sinon notifications bloquées dans les réglages Android).
+    if (showTest) try{
+      await reg.showNotification('Looksmax UP', {
+        body: 'Notifications activées 👑',
+        icon: '/icon-192.png', badge: '/badge.png', tag: 'lmup-test'
+      });
+    }catch(e){}
     return true;
   }
   window.lmupLinkPushUser = async function(){
@@ -4505,13 +4522,22 @@
       + '<img src="/icon-192.png" alt="Looksmax UP" style="width:76px;height:76px;border-radius:20px;object-fit:cover;">'
       + '<div style="font-family:Sora,sans-serif;font-weight:800;font-size:20px;color:#fff;margin:14px 0 18px;">Activer les notifications ?</div>'
       + '<button type="button" id="lmupPushYes" style="display:block;width:100%;min-height:50px;border:none;border-radius:999px;background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;font-weight:800;font-size:16px;cursor:pointer;margin-bottom:10px;">Activer</button>'
+      + '<div id="lmupPushMsg" style="color:#ffb4b4;font-size:14px;line-height:1.4;margin-bottom:12px;"></div>'
       + '<button type="button" id="lmupPushNo" style="display:block;width:100%;min-height:50px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:transparent;color:#fff;font-weight:700;font-size:15px;cursor:pointer;">Plus tard</button></div>';
     document.body.appendChild(d);
     function close(){ try{ localStorage.setItem(ASKED_KEY,'1'); }catch(e){} d.remove(); }
     document.getElementById('lmupPushNo').addEventListener('click', close);
     document.getElementById('lmupPushYes').addEventListener('click', async function(){
-      close();
-      try{ await subscribe(); }catch(e){}
+      var btn = document.getElementById('lmupPushYes');
+      btn.disabled = true; btn.textContent = 'Activation…';
+      var ok = false;
+      try{ ok = await subscribe(true); }catch(e){}
+      if (ok) { close(); return; }
+      btn.disabled = false; btn.textContent = 'Réessayer';
+      var msg = document.getElementById('lmupPushMsg');
+      if (msg) msg.textContent = (Notification.permission === 'denied')
+        ? 'Notifications bloquées : autorise-les dans les réglages du navigateur, puis réessaie.'
+        : 'Ça a échoué, réessaie. Si ça bloque encore, ouvre le site dans Chrome ou l\'appli installée.';
     });
   }
   window.addEventListener('load', function(){
