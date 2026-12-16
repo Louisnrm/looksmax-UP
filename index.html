@@ -186,8 +186,6 @@
   .mog-nickname{font-size:13px;font-style:italic;color:#b79cff;margin-top:1px}
   .reign-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f5b301);color:#4a3200;font-size:12px;font-weight:800;vertical-align:middle;box-shadow:0 0 10px rgba(245,179,1,.55);white-space:nowrap}
   .reign-badge.small{font-size:11px;padding:1px 7px}
-  .reign-past-text{display:inline-block;margin-left:8px;color:#c9a84c;font-size:12px;font-weight:600;vertical-align:middle;opacity:.85;white-space:nowrap}
-  .reign-past-text.small{font-size:11px;margin-left:6px}
   .true-chad-badge{display:inline-block;background:linear-gradient(90deg,#ffe082,#ffd54a,#ffb300);color:#111;font-weight:900;font-size:15px;letter-spacing:.5px;border:2px solid #fff3c4;border-radius:999px;padding:5px 16px;margin-top:6px;box-shadow:0 0 18px rgba(255,213,74,.75),0 4px 14px rgba(0,0,0,.45);}
   .founder-badge{
     display:inline-flex;
@@ -1392,22 +1390,25 @@
       return data || [];
     }catch(e){ return null; }
   }
-  function reignBadgeHtml(days, small, isCurrent){
+  function reignBadgeHtml(days, small, isCurrent, pseudo){
     if(!days) return '';
     const unit = days > 1 ? ' jours' : ' jour';
+    const cls = 'reign-badge' + (small ? ' small' : '');
     if(isCurrent){
-      const cls = 'reign-badge' + (small ? ' small' : '');
       return '<span class="' + cls + '" title="Temps passé en top 1">👑 ' + days + unit + ' de règne</span>';
     }
-    const cls = 'reign-past-text' + (small ? ' small' : '');
-    return '<span class="' + cls + '" title="Temps passé en top 1">a régné ' + days + unit + '</span>';
+    // Ancien top 1 : badge gardé seulement à partir de 2 jours de règne.
+    // 1 jour = ni badge ni texte, aucune trace. Exception Walid : aucune
+    // trace d'ancien règne, même à 2 jours (badge seulement s'il est top 1).
+    if(days < 2 || /walid/i.test(pseudo || '')) return '';
+    return '<span class="' + cls + '" title="Temps passé en top 1">👑 a régné ' + days + unit + '</span>';
   }
   function renderAuthorName(name, isFounder, userId){
     const safeName = escapeHtml(name || '');
     if(isFounder){
-      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true, userId && userId === mogTop1UserId);
+      return '<span class="author-name admin">' + safeName + '</span>' + VERIFIED_BADGE + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true, userId && userId === mogTop1UserId, name);
     }
-    return '<span class="author-name">' + safeName + '</span>' + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true, userId && userId === mogTop1UserId);
+    return '<span class="author-name">' + safeName + '</span>' + (userId && userId === mogTop1UserId ? '<span class="true-chad-crown" title="True Chad">👑</span>' : '') + reignBadgeHtml(userId ? mogReignDaysByUser[userId] : 0, true, userId && userId === mogTop1UserId, name);
   }
 
   async function isBannedUser(user){
@@ -2115,7 +2116,7 @@
         const days = reignDays[c.id] || (top ? 1 : 0);
         const subBase = top
           ? 'TRUE CHAD · 👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne'
-          : (days ? '👑 a régné ' + days + (days > 1 ? ' jours' : ' jour') : (c.nickname ? '« ' + c.nickname + ' »' : ''));
+          : ((days >= 2 && !/walid/i.test(c.pseudo || '')) ? '👑 a régné ' + days + ' jours' : (c.nickname ? '« ' + c.nickname + ' »' : ''));
         const sub = (subBase ? subBase + ' · ' : '') + 'Score ' + formatScore(c.score);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#fff';
@@ -2261,7 +2262,7 @@
         row.innerHTML =
           '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
           '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo de profil">' +
-           '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0), false, i === 0) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
+           '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || (i === 0 ? 1 : 0), false, i === 0, c.pseudo) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
           (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + formatScore(c.score) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
           '<div class="mog-votes">' +
           '<button type="button" class="mog-vote up' + (myUp ? ' used-up' : '') + '" data-mog-up="' + c.id + '"' + ((upUsed || isMe) ? ' disabled' : '') + '>▲ Monter</button>' +
