@@ -4390,18 +4390,19 @@
   }
   async function saveSubscription(sub){
     try{
-      if (typeof sb==='undefined' || !sb) return;
+      if (typeof sb==='undefined' || !sb || !sub) return false;
       var j = sub.toJSON();
-      var userId = null;
-      try{ var s = await sb.auth.getSession(); userId = s.data.session ? s.data.session.user.id : null; }catch(e){}
-      await sb.from('push_subscriptions').upsert({
-        endpoint: j.endpoint,
-        p256dh: j.keys && j.keys.p256dh,
-        auth: j.keys && j.keys.auth,
-        user_id: userId,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'endpoint' });
-    }catch(e){}
+      if (!j.endpoint || !j.keys || !j.keys.p256dh || !j.keys.auth) return false;
+      // RPC security definer : l'upsert direct échouait (401) car la table
+      // push_subscriptions n'a volontairement aucune policy SELECT.
+      // Le serveur rattache l'abonnement à auth.uid() si connecté.
+      var res = await sb.rpc('save_push_subscription', {
+        p_endpoint: j.endpoint,
+        p_p256dh: j.keys.p256dh,
+        p_auth: j.keys.auth
+      });
+      return !(res && res.error);
+    }catch(e){ return false; }
   }
   async function subscribe(){
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
@@ -4416,7 +4417,10 @@
   }
   window.lmupLinkPushUser = async function(){
     try{
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+      // Permission déjà accordée : (ré)abonner et sauvegarder sans popup,
+      // même si l'abonnement navigateur n'existe plus / n'a jamais été sauvé.
+      if (Notification.permission === 'granted') { await subscribe(); return; }
       var reg = await navigator.serviceWorker.getRegistration();
       if (!reg) return;
       var sub = await reg.pushManager.getSubscription();
@@ -4443,9 +4447,6 @@
   }
   window.addEventListener('load', function(){
     setTimeout(function(){
-      try{
-        if (localStorage.getItem(ASKED_KEY)) { window.lmupLinkPushUser(); return; }
-      }catch(e){}
       // Popup dans l'appli installée et le navigateur classique, jamais
       // dans un navigateur intégré (TikTok, Instagram, Facebook...).
       // Dans ce cas on ne marque pas la question comme posée : elle pourra
@@ -4455,8 +4456,18 @@
         || /;\s*wv\)/i.test(ua);
       if (inAppBrowser) return;
       if (!('Notification' in window) || !('PushManager' in window)) return;
-      if (Notification.permission === 'granted') { subscribe().catch(function(){}); try{localStorage.setItem(ASKED_KEY,'1');}catch(e){} return; }
+      // Permission déjà accordée (ex. Activer cliqué mais sauvegarde échouée) :
+      // réabonner + sauvegarder automatiquement, sans popup, même si la
+      // popup a déjà été vue.
+      if (Notification.permission === 'granted') {
+        subscribe().catch(function(){});
+        try{localStorage.setItem(ASKED_KEY,'1');}catch(e){}
+        return;
+      }
       if (Notification.permission === 'denied') return;
+      try{
+        if (localStorage.getItem(ASKED_KEY)) return;
+      }catch(e){}
       showPopup();
     }, 1200);
   });
