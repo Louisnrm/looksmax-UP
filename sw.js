@@ -1,4 +1,4 @@
-const CACHE = 'looksmaxup-v50';
+const CACHE = 'looksmaxup-v51';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
 self.addEventListener('fetch', (e) => {
@@ -18,7 +18,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/badge.png',
     tag: data.tag || undefined,
     data: { url: data.url || '/' }
   }));
