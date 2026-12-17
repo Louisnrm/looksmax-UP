@@ -171,11 +171,11 @@
     font-family:'Sora', sans-serif; font-weight:700; color:var(--violet);
     width:26px; text-align:center; font-size:15px;
   }
-  .rank-body{flex:1;}
+  .rank-body{flex:1;min-width:0;overflow-wrap:anywhere;}
   .rank-body h4{font-size:14px; font-weight:600;}
   .rank-body span{font-size:12px; color:var(--text-dim);}
   .rank-votes{display:flex; align-items:center; gap:8px;}
-  .author-name{color:#fff; font-weight:700;}
+  .author-name{color:#fff; font-weight:700;overflow-wrap:anywhere;}
   .author-name.admin{color:#9d7bff;}
   .true-chad-crown{font-size:1.35em;margin-left:6px;vertical-align:-3px;filter:drop-shadow(0 0 6px rgba(255,213,74,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.6));}
   .mog-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -183,7 +183,7 @@
   .mog-gallery img,.mog-gallery video{width:100%;border-radius:14px;display:block;background:#000}
   .mog-media-del{position:absolute;top:6px;right:6px;border:none;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;padding:4px 10px;cursor:pointer;font-size:13px}
   .mog-add-media{display:block;width:100%;margin-top:14px;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,#7c4dff,#9d7bff);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
-  .mog-nickname{font-size:13px;font-style:italic;color:#b79cff;margin-top:1px}
+  .mog-nickname{font-size:13px;font-style:italic;color:#b79cff;margin-top:1px;overflow-wrap:anywhere}
   .reign-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f5b301);color:#4a3200;font-size:12px;font-weight:800;vertical-align:middle;box-shadow:0 0 10px rgba(245,179,1,.55);white-space:nowrap}
   .reign-badge.small{font-size:11px;padding:1px 7px}
   .true-chad-badge{display:inline-block;background:linear-gradient(90deg,#ffe082,#ffd54a,#ffb300);color:#111;font-weight:900;font-size:15px;letter-spacing:.5px;border:2px solid #fff3c4;border-radius:999px;padding:5px 16px;margin-top:6px;box-shadow:0 0 18px rgba(255,213,74,.75),0 4px 14px rgba(0,0,0,.45);}
@@ -360,8 +360,8 @@
   .actus-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;}
   .actus-card img{width:100%;aspect-ratio:16/10;max-height:460px;object-fit:cover;object-position:center;border-radius:12px;margin-bottom:12px;display:block;image-rendering:auto;}
   .actus-date{font-size:12px;color:var(--violet);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
-  .actus-title{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;margin:4px 0 8px;}
-  .actus-body{color:var(--text-dim);font-size:15px;line-height:1.55;white-space:pre-wrap;}
+  .actus-title{font-family:'Sora',sans-serif;font-weight:800;font-size:19px;margin:4px 0 8px;overflow-wrap:anywhere;}
+  .actus-body{color:var(--text-dim);font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;}
   .actus-source{display:inline-block;margin-top:10px;color:var(--violet);font-weight:700;font-size:14px;}
   .admin-score-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;}
 .formation-wrap{max-width:760px;margin:0 auto;display:grid;gap:16px;min-width:0;}
@@ -563,7 +563,7 @@
 <div id="inAppBanner" role="alert">
   <div class="inapp-arrow" aria-hidden="true">↗</div>
   <div class="inapp-title">⚠️ OUVRE DANS TON <span>NAVIGATEUR</span></div>
-  <div class="inapp-sub">Tu es dans le navigateur de TikTok : ton compte ne restera pas connecté ici.<br>
+  <div class="inapp-sub">Tu es dans le navigateur intégré d'une appli : ton compte ne restera pas connecté ici.<br>
   Appuie sur les <b>⋯ en haut à droite</b>, puis sur <b>« Ouvrir dans le navigateur »</b>.</div>
   <div class="inapp-actions">
     <button type="button" class="inapp-copy" id="inAppCopyBtn">Copier le lien du site</button>
@@ -1170,7 +1170,6 @@
   </div>
 </section>
 </div>
-</div>
 
 <footer>
   Looksmax UP · <a href="https://www.tiktok.com/@adam_mrc7" target="_blank" rel="noopener">@adam_mrc7</a> & <a href="https://www.tiktok.com/@louis_nrm" target="_blank" rel="noopener">@louis_nrm</a> sur TikTok · <a href="mailto:looksmaxup.support@gmail.com">looksmaxup.support@gmail.com</a>
@@ -1455,7 +1454,7 @@
     // Ancien top 1 : badge gardé seulement à partir de 2 jours de règne.
     // 1 jour = ni badge ni texte, aucune trace. Exception Walid : aucune
     // trace d'ancien règne, même à 2 jours (badge seulement s'il est top 1).
-    if(days < 2 || /walid/i.test(pseudo || '')) return '';
+    if(days < 2 || /^@?walid$/i.test((pseudo || '').trim())) return '';
     return '<span class="' + cls + '" title="Temps passé en top 1">👑 a régné ' + days + unit + '</span>';
   }
   function renderAuthorName(name, isFounder, userId){
@@ -1644,7 +1643,7 @@
     }
     const [profilesRes, visitsRes] = await Promise.all([
       fetchAllProfiles(),
-      sb.from('site_visits').select('*').order('started_at', { ascending: false }).limit(500)
+      sb.from('site_visits').select('started_at, last_seen_at, session_id, duration_seconds').order('started_at', { ascending: false }).limit(500)
     ]);
     if(profilesRes.error || visitsRes.error){
       const msg = (profilesRes.error || visitsRes.error).message || '';
@@ -1740,7 +1739,7 @@
       const photo1 = await uploadMogPhoto(f1, 1);
       const photo2 = await uploadMogPhoto(f2, 2);
       const payload = {
-        pseudo: currentPseudo() || currentUser.email,
+        pseudo: currentPseudo() || 'Membre',
         email: String(currentUser.email || '').trim().toLowerCase(),
         profile_photo_url: photoProfile,
         photo1_url: photo1,
@@ -2519,7 +2518,7 @@
     if(currentUser){
       authBox.style.display = 'none';
       postBox.style.display = 'block';
-      const displayName = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || currentUser.email;
+      const displayName = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || 'Membre';
       loggedAs.innerHTML = 'Connecté en tant que ' + renderAuthorName(displayName, isAdmin(), currentUser && currentUser.id) + (isAdmin() ? ' · Mode modérateur' : '');
     } else {
       authBox.style.display = 'block';
@@ -2626,7 +2625,7 @@
     const message = document.getElementById('cmsg').value.trim();
     if(!message) return;
     if(await enforceBan(currentUser)) return;
-    const name = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || currentUser.email;
+    const name = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || 'Membre';
     const is_founder = isAdminEmail(currentUser.email);
     const { error } = await insertPost({
       user_id: currentUser.id, name, topic, message, parent_id: null, is_founder
@@ -2752,7 +2751,7 @@
       const text = input.value.trim();
       if(!text || !currentUser) return;
       if(await enforceBan(currentUser)) return;
-      const name = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || currentUser.email;
+      const name = currentUser.user_metadata?.tiktok_pseudo || currentUser.user_metadata?.display_name || 'Membre';
       const is_founder = isAdminEmail(currentUser.email);
       const { error } = await insertPost({
         user_id: currentUser.id, name, message: text, parent_id: post.id, is_founder
@@ -2862,7 +2861,7 @@
   // dans le vrai navigateur. Dans un vrai navigateur, rien ne s'affiche.
   (function(){
     const ua = navigator.userAgent || '';
-    const inApp = /TikTok|musical_ly|Bytedance|Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|Line\/|MicroMessenger/i.test(ua)
+    const inApp = /TikTok|musical_ly|Bytedance|Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|WhatsApp|Snapchat|Line\/|MicroMessenger|Twitter|Telegram|Discord|Barcelona/i.test(ua)
       || /;\s*wv\)/i.test(ua);
     if(!inApp) return;
     try{ if(sessionStorage.getItem('lmup_inapp_dismissed')) return; } catch(err){}
@@ -3196,12 +3195,10 @@
           }
         }catch(e){pair=null;}
         if(!pair){
-          // Fallback si la RPC est indisponible : tirage local au hasard, écart de rang ≤ 3.
-          if(ranking.length<2){state.pair=null;clearDuelMounts();return;}
-          const pairs=[];
-          for(let a=0;a<ranking.length;a++)for(let b=a+1;b<Math.min(ranking.length,a+4);b++)pairs.push([a,b]);
-          const pick=pairs[Math.floor(Math.random()*pairs.length)];
-          pair=[{candidate:ranking[pick[0]],choiceRank:2,realRank:pick[0]+1},{candidate:ranking[pick[1]],choiceRank:3,realRank:pick[1]+1}];
+          // V52.7 audit : pas de paire locale au hasard. Si la RPC duel est
+          // indisponible, on n'affiche pas de duel plutôt qu'une paire
+          // différente par visiteur dont les votes iraient à la paire serveur.
+          state.pair=null;clearDuelMounts();return;
         }
         // Si le cycle a changé pendant le chargement (21h nouveau duel), la paire récupérée
         // appartient à l'ancien cycle : on relance proprement pour la nouvelle paire.
@@ -4446,7 +4443,7 @@
 <script>
 (function(){
   var VAPID_PUBLIC = 'BLziicsO9SUKwpymv4jwmSp7Us49v-P4O3c7yH3Sfhm0_qvsvdOf-STbLgUf9aCW4p608RE03itDtEBMVX5lPtg';
-  // V52.2 : nouvelle clé = popup reproposée une fois. Avant, un échec
+  // V52.7 audit 3 jours : correctifs duel/email/visites/mobile. V52.2 : nouvelle clé = popup reproposée une fois. Avant, un échec
   // d'abonnement était silencieux et la popup ne revenait jamais.
   var ASKED_KEY = 'lmup_push_asked_v3';
   function b64ToUint8(b64){
@@ -4550,7 +4547,7 @@
       var inAppBrowser = /TikTok|musical_ly|Bytedance|Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|WhatsApp|Snapchat|Line\/|MicroMessenger|Twitter|Telegram|Discord|Barcelona/i.test(ua)
         || /;\s*wv\)/i.test(ua);
       if (inAppBrowser) return;
-      if (!('Notification' in window) || !('PushManager' in window)) return;
+      if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return;
       // Permission déjà accordée (ex. Activer cliqué mais sauvegarde échouée) :
       // réabonner + sauvegarder automatiquement, sans popup, même si la
       // popup a déjà été vue.
