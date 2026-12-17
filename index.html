@@ -838,6 +838,7 @@
   <button type="button" class="btn btn-primary" id="adminRefreshBtn">Actualiser</button>
   <div id="adminMogPending"></div>
   <div id="adminMogRejected" style="margin-top:22px;"></div>
+  <div id="adminMogArchived" style="margin-top:22px;"></div>
   <div id="adminMogScores" style="margin-top:22px;"></div>
   <div id="adminDuelVotes" style="margin-top:22px;"></div>
 
@@ -1208,7 +1209,7 @@
     const activeTab = document.querySelector('.tab-btn.active');
     if(activeTab) activeTab.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
     window.scrollTo(0,0);
-    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogRejected === 'function') loadMogRejected(); if(typeof loadMogScores === 'function') loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); if(typeof window.loadAdminDuelVotes === 'function') window.loadAdminDuelVotes(); }
+    if(id === 'admin'){ if(typeof loadAdminStats === 'function') loadAdminStats(); if(typeof loadMogPending === 'function') loadMogPending(); if(typeof loadMogRejected === 'function') loadMogRejected(); if(typeof loadMogArchived === 'function') loadMogArchived(); if(typeof loadMogScores === 'function') loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); if(typeof window.loadAdminDuelVotes === 'function') window.loadAdminDuelVotes(); }
     if(id === 'mog' && typeof loadMogArena === 'function') loadMogArena();
     if(id === 'profil' && typeof loadMyProfile === 'function') loadMyProfile();
     if(id === 'actus' && typeof loadActus === 'function') loadActus();
@@ -1735,6 +1736,14 @@
     mogApplyBtn.disabled = true;
     mogApplyBtn.textContent = 'Envoi en cours…';
     try{
+      const existingCheck = await sb.from('mog_candidates').select('id, status').eq('user_id', currentUser.id).maybeSingle();
+      if(existingCheck.error) throw existingCheck.error;
+      if(existingCheck.data && existingCheck.data.status === 'archived'){
+        throw new Error('🚪 Retiré de Mog Arena : tu ne peux pas resoumettre de candidature. Ton compte reste actif et tu peux toujours voter.');
+      }
+      if(existingCheck.data && existingCheck.data.status !== 'rejected'){
+        throw new Error('Tu as déjà une candidature (' + existingCheck.data.status + ').');
+      }
       const photoProfile = await uploadMogPhoto(fp, 0);
       const photo1 = await uploadMogPhoto(f1, 1);
       const photo2 = await uploadMogPhoto(f2, 2);
@@ -1746,11 +1755,7 @@
         photo2_url: photo2,
         status: 'pending'
       };
-      const existing = await sb.from('mog_candidates').select('id, status').eq('user_id', currentUser.id).maybeSingle();
-      if(existing.error) throw existing.error;
-      if(existing.data && existing.data.status !== 'rejected'){
-        throw new Error('Tu as déjà une candidature (' + existing.data.status + ').');
-      }
+      const existing = existingCheck;
       if(existing.data){
         // Candidature refusée : on met à jour la ligne existante (user_id unique)
         const upd = await sb.from('mog_candidates').update(payload).eq('id', existing.data.id).select('id');
@@ -1868,7 +1873,7 @@
       document.getElementById('mpApplyBtn').addEventListener('click', ()=>showPage('mog'));
       return;
     }
-    const statusLabel = cand.status === 'approved' ? '✅ Dans le classement' : (cand.status === 'pending' ? '⏳ En attente de validation' : '❌ Refusé');
+    const statusLabel = cand.status === 'approved' ? '✅ Dans le classement' : (cand.status === 'pending' ? '⏳ En attente de validation' : (cand.status === 'archived' ? '🚪 Retiré de Mog Arena' : '❌ Refusé'));
     box.innerHTML =
       '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">' +
       '<img id="mpProfilePhotoImg" src="' + escapeHtml(safeUrl(cand.profile_photo_url) || safeUrl(cand.photo1_url) || '/icon-192.png') + '" alt="Photo de profil" style="width:110px;height:110px;object-fit:cover;border-radius:18px;border:2px solid rgba(157,123,255,.6);">' +
@@ -2271,6 +2276,7 @@
           const st = mine.data[0].status;
           myStatus.style.display = 'block';
           myStatus.textContent = st === 'approved' ? '✅ Tu es dans le classement. Bonne chance, Chad.'
+            : st === 'archived' ? '🚪 Retiré de Mog Arena. Ton compte reste actif et tu peux toujours voter pour les autres.'
             : st === 'rejected' ? '❌ Ta candidature a été refusée par un admin. Tu peux resoumettre avec de nouvelles photos ci-dessous.'
             : '⏳ Ta candidature est en attente de validation par un admin.';
           if(applyForm) applyForm.style.display = st === 'rejected' ? '' : 'none';
@@ -2402,6 +2408,38 @@
   }
 
 
+  async function loadMogArchived(){
+    const box = document.getElementById('adminMogArchived');
+    if(!box || !isAdmin()){ if(box) box.innerHTML = ''; return; }
+    const { data, error } = await sb.from('mog_candidates')
+      .select('id, pseudo, profile_photo_url, photo1_url, score, created_at')
+      .eq('status', 'archived')
+      .order('created_at', { ascending: false });
+    if(error){ box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">🚪 Retirés de Mog Arena</h3><div class="admin-error">Impossible de charger les profils retirés : ' + escapeHtml(error.message || '') + '</div>'; return; }
+    if(!data || !data.length){ box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">🚪 Retirés de Mog Arena</h3><p class="block-sub">Aucun profil retiré de Mog Arena.</p>'; return; }
+    box.innerHTML = '<h3 style="font-family:Sora,sans-serif;">🚪 Retirés de Mog Arena (' + data.length + ')</h3>' +
+      '<p class="block-sub">Compte intact, peut toujours voter, mais hors classement. Réintègre un profil pour le remettre dans le classement.</p>' +
+      data.map(c =>
+        '<div class="mog-pending-row"><img src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo de profil" style="border-radius:50%;">' +
+        '<div style="flex:1;min-width:0;"><b style="overflow-wrap:anywhere;">' + escapeHtml(c.pseudo || '') + '</b><small style="display:block;color:var(--text-dim);">🚪 Retiré de Mog Arena · Score conservé : ' + formatScore(c.score) + '</small></div>' +
+        '<button type="button" class="mog-vote up" data-mog-reintegrate="' + c.id + '" style="min-height:44px;">↩️ Réintégrer</button></div>'
+      ).join('');
+    box.querySelectorAll('[data-mog-reintegrate]').forEach(b => b.addEventListener('click', async ()=>{
+      if(!confirm('Réintégrer ce profil dans le classement Mog Arena ?')) return;
+      b.disabled = true;
+      const { data: upd, error } = await sb.from('mog_candidates')
+        .update({ status: 'approved' })
+        .eq('id', Number(b.dataset.mogReintegrate))
+        .eq('status', 'archived')
+        .select('id');
+      if(error) alert('Erreur lors de la réintégration : ' + error.message);
+      else if(!upd || !upd.length) alert('Réintégration non enregistrée : la base a refusé la modification (droits admin ?).');
+      loadMogArchived();
+      loadMogScores();
+      loadMogArena();
+    }));
+  }
+
   function hqImage(url, title){
     const t = (title || '').toLowerCase();
     if(t.includes('kareem shami')) return 'https://www.thecityceleb.com/wp-content/uploads/2025/09/17571903824177433920010199243907.webp';
@@ -2510,7 +2548,7 @@
     if(!currentUser && typeof window.lockVotes === 'function') window.lockVotes();
     const adminTabBtn = document.getElementById('adminTabBtn');
     if(adminTabBtn) adminTabBtn.style.display = isAdmin() ? '' : 'none';
-    if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); if(typeof window.loadAdminDuelVotes === 'function') window.loadAdminDuelVotes(); }
+    if(isAdmin()){ loadMogPending(); loadMogRejected(); loadMogArchived(); loadMogScores(); if(typeof window.loadAdminFormation === 'function') window.loadAdminFormation(); if(typeof window.loadAdminDuelVotes === 'function') window.loadAdminDuelVotes(); }
     if(typeof window.loadFormationAccess === 'function') window.loadFormationAccess();
     if(currentUser){ syncProfile(); if(window.lmupLinkPushUser)window.lmupLinkPushUser(); }
     if(typeof window.trackerAuthChanged === 'function') window.trackerAuthChanged();
