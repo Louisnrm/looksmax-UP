@@ -4481,9 +4481,10 @@
 <script>
 (function(){
   var VAPID_PUBLIC = 'BLziicsO9SUKwpymv4jwmSp7Us49v-P4O3c7yH3Sfhm0_qvsvdOf-STbLgUf9aCW4p608RE03itDtEBMVX5lPtg';
-  // V52.7 audit 3 jours : correctifs duel/email/visites/mobile. V52.2 : nouvelle clé = popup reproposée une fois. Avant, un échec
-  // d'abonnement était silencieux et la popup ne revenait jamais.
-  var ASKED_KEY = 'lmup_push_asked_v3';
+  // V53.4 : nouvelle clé = popup reproposée une fois à tout le monde, sauf
+  // ceux déjà validés/abonnés (permission accordée + abonnement existant :
+  // jamais de popup, réenregistrement silencieux). V52.2 : échec visible.
+  var ASKED_KEY = 'lmup_push_asked_v4';
   function b64ToUint8(b64){
     var pad = '='.repeat((4 - b64.length % 4) % 4);
     var raw = atob((b64 + pad).replace(/-/g,'+').replace(/_/g,'/'));
@@ -4506,6 +4507,11 @@
       });
       return !(res && res.error);
     }catch(e){ return false; }
+  }
+  async function getExistingSubscription(){
+    var reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    return await reg.pushManager.getSubscription();
   }
   async function subscribe(showTest){
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
@@ -4539,13 +4545,13 @@
   window.lmupLinkPushUser = async function(){
     try{
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
-      // Permission déjà accordée : (ré)abonner et sauvegarder sans popup,
-      // même si l'abonnement navigateur n'existe plus / n'a jamais été sauvé.
-      if (Notification.permission === 'granted') { await subscribe(); return; }
-      var reg = await navigator.serviceWorker.getRegistration();
-      if (!reg) return;
-      var sub = await reg.pushManager.getSubscription();
-      if (sub) await saveSubscription(sub);
+      // Déjà validé/abonné (permission accordée + abonnement existant) :
+      // réenregistrer/rattacher au compte en silence, jamais de popup.
+      // Permission accordée sans abonnement : la popup reproposée s'en
+      // charge, avec échec visible si l'activation rate encore.
+      if (Notification.permission !== 'granted') return;
+      var sub = await getExistingSubscription();
+      if (sub) await subscribe();
     }catch(e){}
   };
   function showPopup(){
@@ -4586,27 +4592,23 @@
         || /;\s*wv\)/i.test(ua);
       if (inAppBrowser) return;
       if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return;
-      // Permission déjà accordée (ex. Activer cliqué mais sauvegarde échouée) :
-      // réabonner + sauvegarder automatiquement, sans popup, même si la
-      // popup a déjà été vue.
-      if (Notification.permission === 'granted') {
+      // Déjà validé/abonné (permission accordée + abonnement existant) :
+      // jamais de popup, réenregistrement silencieux (sauvegarde/rattache
+      // au compte, répare une ancienne clé). Tous les autres voient la
+      // popup reproposée une fois avec la clé v4, même s'ils avaient
+      // répondu aux anciennes clés ou si l'activation avait échoué.
+      var existingSub = null;
+      var subCheckFailed = false;
+      try{
+        existingSub = await getExistingSubscription();
+      }catch(e){ subCheckFailed = true; }
+      if (Notification.permission === 'granted' && (existingSub || subCheckFailed)) {
         subscribe().catch(function(){});
         try{localStorage.setItem(ASKED_KEY,'1');}catch(e){}
         return;
       }
-      if (Notification.permission === 'denied') return;
       try{
         if (localStorage.getItem(ASKED_KEY)) return;
-      }catch(e){}
-      // Déjà abonné côté navigateur : sauvegarder/rattacher, pas de popup.
-      try{
-        var reg = await navigator.serviceWorker.getRegistration();
-        var existingSub = reg ? await reg.pushManager.getSubscription() : null;
-        if (existingSub) {
-          await saveSubscription(existingSub);
-          try{localStorage.setItem(ASKED_KEY,'1');}catch(e){}
-          return;
-        }
       }catch(e){}
       showPopup();
     }, 1200);
