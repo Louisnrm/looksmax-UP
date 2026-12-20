@@ -756,6 +756,7 @@
       <button type="button" class="submit" id="signInBtn" style="flex:1; background:var(--surface-2); color:var(--text); border:1px solid var(--line);">Se connecter</button>
     </div>
     <div class="confirm" id="authMsg"></div>
+    <button type="button" class="submit" id="resendConfirmBtn" style="display:none; width:100%; margin-top:10px; background:var(--surface-2); color:var(--text); border:1px solid var(--line);">📩 Renvoyer l'email de confirmation</button>
   </div>
 
   <div class="community" id="postBox" style="display:none; margin-top:16px;">
@@ -1272,12 +1273,12 @@
   const SUPABASE_ANON_KEY = "sb_publishable_PWnu_l8yFZyNgdfN8Di5Xw_i7ejW7EO";
   // Les emails qui auront les droits de modération (suppression + bannissement) :
   const ADMIN_EMAILS = ["looksmaxup.support@gmail.com", "orylouis0412@gmail.com", "admoud07@gmail.com"];
-  // IMPORTANT — inscription sans code par email :
-  // Dans Supabase > Authentication > Providers > Email, désactive "Confirm email".
-  // Sans ce réglage, Supabase continuera d'envoyer un email de confirmation,
-  // et le site seul ne peut pas contourner cette vérification.
-  // Une fois désactivé, l'inscription crée le compte et connecte l'utilisateur
-  // directement, sans code. La reconnexion se fait avec email + mot de passe.
+  // IMPORTANT — inscription avec vérification d'email (V53.9, 20 déc. 2026) :
+  // Dans Supabase > Authentication > Providers > Email, "Confirm email" est ACTIVÉ.
+  // Un nouvel inscrit doit cliquer le lien reçu dans sa boîte mail avant de
+  // pouvoir se connecter : une adresse inventée ou qui n'existe pas ne peut
+  // donc pas créer de compte utilisable. Les comptes déjà existants gardent
+  // leur accès. Le lien de confirmation renvoie vers le site public.
   //
   // MODÉRATION (suppression + bannissement par email) :
   // Pour que le bannissement par email et la suppression par les admins
@@ -2604,27 +2605,23 @@
       const { data, error } = await sb.auth.signUp({
         email,
         password,
-        options: { data: { display_name: tiktokPseudo, tiktok_pseudo: tiktokPseudo } }
+        options: {
+          data: { display_name: tiktokPseudo, tiktok_pseudo: tiktokPseudo },
+          emailRedirectTo: 'https://looksmaxup.vercel.app/'
+        }
       });
       if(error){ showAuthMsg("Erreur à l'inscription : " + error.message, true); return; }
       if(data.session){
         currentUser = data.session.user;
         if(await enforceBan(currentUser)) return;
-        showAuthMsg('Compte créé et connecté ! Aucun code ne t\'a été envoyé.', false);
+        showAuthMsg('Compte créé et connecté !', false);
         updateAuthUI();
         return;
       }
-      // Pas de session immédiate : on tente la connexion directe avec
-      // l'email + mot de passe qui viennent d'être choisis.
-      const { data: signInData, error: signInError } = await sb.auth.signInWithPassword({ email, password });
-      if(!signInError && signInData.user){
-        currentUser = signInData.user;
-        if(await enforceBan(currentUser)) return;
-        showAuthMsg('Compte créé et connecté ! Aucun code ne t\'a été envoyé.', false);
-        updateAuthUI();
-        return;
-      }
-      showAuthMsg("Compte créé, mais Supabase demande encore une confirmation par email. Pour supprimer le code, désactive \"Confirm email\" dans Supabase > Authentication > Providers > Email, puis reconnecte-toi avec ton email et ton mot de passe.", true);
+      // Confirmation par email obligatoire : pas de session tant que le lien
+      // reçu dans la boîte mail n'a pas été cliqué.
+      document.getElementById('resendConfirmBtn').style.display = 'block';
+      showAuthMsg('📩 Compte créé ! Vérifie ta boîte mail (et les spams) et clique le lien de confirmation, puis reviens te connecter ici. Sans ce clic, la connexion est impossible.', false);
     } catch(err){
       showAuthMsg("Impossible de contacter le serveur (" + err.message + "). Vérifie ta connexion ou la configuration Supabase.", true);
     }
@@ -2638,13 +2635,37 @@
     if(!isValidEmail(email)){ showAuthMsg('Email invalide : vérifie le format (ex. ton@email.com).', true); return; }
     try{
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if(error){ showAuthMsg("Erreur de connexion : " + error.message, true); return; }
+      if(error){
+        if(/not confirmed|email.*confirm/i.test(error.message || '')){
+          document.getElementById('resendConfirmBtn').style.display = 'block';
+          showAuthMsg('📩 Ton email n\'est pas encore confirmé : clique le lien reçu dans ta boîte mail (vérifie les spams), ou renvoie-toi l\'email avec le bouton ci-dessous.', true);
+          return;
+        }
+        showAuthMsg("Erreur de connexion : " + error.message, true); return;
+      }
       currentUser = data.user;
       if(await enforceBan(currentUser)) return;
       showAuthMsg('Connexion réussie !', false);
       updateAuthUI();
     } catch(err){
       showAuthMsg("Impossible de contacter le serveur (" + err.message + "). Vérifie ta connexion ou la configuration Supabase.", true);
+    }
+  });
+
+  document.getElementById('resendConfirmBtn').addEventListener('click', async ()=>{
+    if(!sb) return;
+    const email = document.getElementById('authEmail').value.trim().toLowerCase();
+    if(!isValidEmail(email)){ showAuthMsg('Email invalide : vérifie le format (ex. ton@email.com).', true); return; }
+    try{
+      const { error } = await sb.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: 'https://looksmaxup.vercel.app/' }
+      });
+      if(error){ showAuthMsg("Impossible de renvoyer l'email : " + error.message, true); return; }
+      showAuthMsg('📩 Email de confirmation renvoyé ! Vérifie ta boîte mail (et les spams), clique le lien, puis connecte-toi.', false);
+    } catch(err){
+      showAuthMsg("Impossible de contacter le serveur (" + err.message + ").", true);
     }
   });
 
