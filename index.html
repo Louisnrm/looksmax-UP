@@ -1265,6 +1265,58 @@
     return { ext, mime, isVideo };
   }
 
+  // ====== Compression photo avant upload (V54.6, optimisation egress) ======
+  // Redimensionne dans le navigateur : largeur max 800 px, ratio conservé,
+  // jamais d'agrandissement, sortie JPEG qualité 0,8 (fichier .jpg).
+  // GIF laissé tel quel (animation préservée). En cas d'échec (format non
+  // décodable par le navigateur, canvas indisponible…), on retombe sur le
+  // fichier d'origine : l'upload continue comme avant.
+  // Retourne { file, compressed } ; compressed=true => .jpg / image/jpeg,
+  // à uploader avec cacheControl long (chemin unique, jamais réécrit).
+  async function compressPhotoForUpload(file){
+    try{
+      if(!file || !/^image\//.test(file.type || '')) return { file, compressed: false };
+      if(file.type === 'image/gif' || /\.gif$/i.test(file.name || '')) return { file, compressed: false };
+      const objectUrl = URL.createObjectURL(file);
+      let img;
+      try{
+        img = await new Promise((resolve, reject)=>{
+          const image = new Image();
+          image.onload = ()=>resolve(image);
+          image.onerror = ()=>reject(new Error('Image non décodable'));
+          image.src = objectUrl;
+        });
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+      const srcW = img.naturalWidth;
+      const srcH = img.naturalHeight;
+      if(!srcW || !srcH) return { file, compressed: false };
+      const scale = Math.min(1, 800 / srcW);
+      const width = Math.max(1, Math.round(srcW * scale));
+      const height = Math.max(1, Math.round(srcH * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if(!ctx) return { file, compressed: false };
+      // Fond blanc : le JPEG n'a pas de transparence (PNG détourés).
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      const blob = await new Promise(resolve=>canvas.toBlob(resolve, 'image/jpeg', 0.8));
+      if(!blob || !blob.size) return { file, compressed: false };
+      const baseName = String(file.name || 'photo').replace(/\.[^.]+$/, '') || 'photo';
+      let outFile = blob;
+      try{
+        outFile = new File([blob], baseName + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+      }catch(e){ /* Blob sans nom accepté par l'upload, extension gérée par l'appelant */ }
+      return { file: outFile, compressed: true };
+    }catch(e){
+      return { file, compressed: false };
+    }
+  }
+
   // ====== SUPABASE CONFIG — À COMPLÉTER ======
   // 1. Crée un compte gratuit sur https://supabase.com et un nouveau projet
   // 2. Project Settings > API : copie "Project URL" et la clé "anon public"
@@ -1718,8 +1770,13 @@
 
   async function uploadMogPhoto(file, slot){
     const checked = validateMediaFile(file, false);
-    const path = currentUser.id + '/' + Date.now() + '-' + slot + '.' + checked.ext;
-    const { error } = await sb.storage.from('mog-photos').upload(path, file, { upsert: true, contentType: checked.mime });
+    const prepared = await compressPhotoForUpload(file);
+    const ext = prepared.compressed ? 'jpg' : checked.ext;
+    const mime = prepared.compressed ? 'image/jpeg' : checked.mime;
+    const path = currentUser.id + '/' + Date.now() + '-' + slot + '.' + ext;
+    const uploadOptions = { upsert: true, contentType: mime };
+    if(prepared.compressed) uploadOptions.cacheControl = '31536000';
+    const { error } = await sb.storage.from('mog-photos').upload(path, prepared.file, uploadOptions);
     if(error) throw error;
     return sb.storage.from('mog-photos').getPublicUrl(path).data.publicUrl;
   }
@@ -1956,8 +2013,16 @@
       changeCancel.disabled = true;
       changeConfirm.textContent = '⏳ Envoi en cours…';
       try{
-        const path = ownerUserId + '/profile-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + pendingPhotoChecked.ext;
-        const up = await sb.storage.from('mog-photos').upload(path, pendingPhotoFile, { contentType: pendingPhotoChecked.mime });
+        // Compression V54.6 : le chemin reste <user_id>/profile-… avec une
+        // extension image (.jpg si compressée, sinon l'extension d'origine),
+        // comme attendu par la RPC change_my_profile_photo.
+        const prepared = await compressPhotoForUpload(pendingPhotoFile);
+        const ext = prepared.compressed ? 'jpg' : pendingPhotoChecked.ext;
+        const mime = prepared.compressed ? 'image/jpeg' : pendingPhotoChecked.mime;
+        const path = ownerUserId + '/profile-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        const uploadOptions = { contentType: mime };
+        if(prepared.compressed) uploadOptions.cacheControl = '31536000';
+        const up = await sb.storage.from('mog-photos').upload(path, prepared.file, uploadOptions);
         if(up.error) throw up.error;
         const publicUrl = sb.storage.from('mog-photos').getPublicUrl(path).data.publicUrl;
         if(!safeUrl(publicUrl)) throw new Error('URL de la nouvelle photo invalide.');
@@ -2007,8 +2072,14 @@
         if(file.size > maxSize){ status.textContent = '⚠️ ' + file.name + ' trop lourd (max ' + (isVideo ? '50' : '15') + ' Mo par fichier).'; continue; }
         status.textContent = '⏳ Envoi ' + (done + 1) + '/' + files.length + '…';
         try{
-          const path = currentUser.id + '/gallery-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + checked.ext;
-          const up = await sb.storage.from('mog-photos').upload(path, file, { contentType: checked.mime });
+          // Photos compressées (V54.6), vidéos inchangées.
+          const prepared = isVideo ? { file, compressed: false } : await compressPhotoForUpload(file);
+          const ext = prepared.compressed ? 'jpg' : checked.ext;
+          const mime = prepared.compressed ? 'image/jpeg' : checked.mime;
+          const path = currentUser.id + '/gallery-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+          const uploadOptions = { contentType: mime };
+          if(prepared.compressed) uploadOptions.cacheControl = '31536000';
+          const up = await sb.storage.from('mog-photos').upload(path, prepared.file, uploadOptions);
           if(up.error) throw up.error;
           const pub = sb.storage.from('mog-photos').getPublicUrl(path);
           const ins = await sb.from('mog_media').insert({ candidate_id: cand.id, user_id: currentUser.id, url: pub.data.publicUrl, media_type: isVideo ? 'video' : 'photo' });
@@ -2321,7 +2392,7 @@
         const isMe = currentUser && c.user_id === currentUser.id;
         row.innerHTML =
           '<div class="mog-pos">' + (i === 0 ? '👑' : '#' + (i + 1)) + '</div>' +
-          '<img class="mog-profile-img" data-mog-profile="' + c.id + '" src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo de profil">' +
+          '<img class="mog-profile-img" loading="lazy" decoding="async" data-mog-profile="' + c.id + '" src="' + escapeHtml(safeUrl(c.profile_photo_url) || safeUrl(c.photo1_url) || '/icon-192.png') + '" alt="Photo de profil">' +
            '<div class="mog-info"><div class="mog-name">' + escapeHtml(c.pseudo || 'Chad') + (isMe ? ' (toi)' : '') + reignBadgeHtml(reignDaysByCandidate[c.id] || 0, false, i === 0, c.pseudo) + '</div>' + (c.nickname ? '<div class="mog-nickname">« ' + escapeHtml(c.nickname) + ' »</div>' : '') +
           (i === 0 ? '<span class="true-chad-badge">👑 TRUE CHAD</span>' : '') + '<div class="mog-score">Score : ' + formatScore(c.score) + ' · Rang #' + (i + 1) + ' / ' + data.length + '</div></div>' +
           '<div class="mog-votes">' +
