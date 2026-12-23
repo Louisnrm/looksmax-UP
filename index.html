@@ -1682,9 +1682,8 @@
     html += '<h3 style="font-family:Sora,sans-serif;margin-top:24px;">Visites récentes</h3>';
     if(!visits.length) html += '<p class="block-sub">Aucune visite enregistrée pour l’instant.</p>';
     html += '<div class="admin-list">' + visits.slice(0, 50).map(v =>
-      '<div class="admin-row">' + (v.tiktok_pseudo ? renderAuthorName(v.tiktok_pseudo, isAdminEmail(v.email)) : '<span class="author-name">Visiteur</span>') +
-      '<small>' + formatDateTime(v.started_at) + ' · durée ' + formatDuration(v.duration_seconds) +
-      ' · page ' + escapeHtml(v.page || '—') + (v.email ? ' · ' + escapeHtml(v.email) : '') + '</small></div>'
+      '<div class="admin-row"><span class="author-name">Visiteur</span>' +
+      '<small>' + formatDateTime(v.started_at) + ' · durée ' + formatDuration(v.duration_seconds) + '</small></div>'
     ).join('') + '</div>';
 
     box.innerHTML = html;
@@ -2176,7 +2175,7 @@
         const days = reignDays[c.id] || 0;
         const subBase = top
           ? (days > 0 ? 'TRUE CHAD · 👑 ' + days + (days > 1 ? ' jours' : ' jour') + ' de règne' : 'TRUE CHAD')
-          : ((days >= 2 && !/walid/i.test(c.pseudo || '')) ? '👑 a régné ' + days + ' jours' : (c.nickname ? '« ' + c.nickname + ' »' : ''));
+          : ((days >= 2 && !/^@?walid$/i.test((c.pseudo || '').trim())) ? '👑 a régné ' + days + ' jours' : (c.nickname ? '« ' + c.nickname + ' »' : ''));
         const sub = (subBase ? subBase + ' · ' : '') + 'Score ' + formatScore(c.score);
         ctx.textAlign = 'left';
         ctx.fillStyle = '#fff';
